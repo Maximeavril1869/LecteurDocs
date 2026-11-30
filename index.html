@@ -58,20 +58,46 @@
       <h2>Opérations</h2>
       <div class="filters">
         <select id="fStatement" aria-label="Relevé"><option value="">Tous les relevés</option></select>
+        <select id="fSection" aria-label="Rubrique"><option value="">Toutes les rubriques</option></select>
+        <select id="fSens" aria-label="Sens">
+          <option value="">Débits et crédits</option>
+          <option value="debit">Débits seulement</option>
+          <option value="credit">Crédits seulement</option>
+          <option value="frais">Frais (*) seulement</option>
+          <option value="carte">Paiements carte (CB)</option>
+        </select>
         <input type="search" id="fText" placeholder="Rechercher (libellé, détail…)" autocomplete="off">
         <label class="check"><input type="checkbox" id="fDetails"> Détails</label>
+        <label class="check"><input type="checkbox" id="fOnlySel"> Cochées seulement</label>
       </div>
       <div class="actions">
-        <button type="button" class="btn" id="exportCsv">Exporter en CSV</button>
+        <button type="button" class="btn small" id="selAll">Tout cocher</button>
+        <button type="button" class="btn small" id="selNone">Tout décocher</button>
         <span class="hint" id="count"></span>
       </div>
       <div class="scroll">
         <table class="grid ops" id="ops">
-          <thead><tr><th>Date</th><th>Libellé</th><th class="num">Débit</th><th class="num">Crédit</th></tr></thead>
+          <thead><tr><th class="cb"><input type="checkbox" id="selHead" aria-label="Cocher les lignes affichées"></th><th>Date</th><th>Libellé</th><th class="num">Débit</th><th class="num">Crédit</th></tr></thead>
           <tbody></tbody>
           <tfoot></tfoot>
         </table>
       </div>
+    </section>
+
+    <section class="card" id="exportBox">
+      <h2>Exporter</h2>
+      <label class="field">
+        <span>Format</span>
+        <select id="expFormat">
+          <option value="moncompte">MonCompte</option>
+          <option value="complet">Complet (toutes les colonnes)</option>
+        </select>
+      </label>
+      <label class="check"><input type="checkbox" id="expCardDate"> Paiements carte : date d'achat (FACT) au lieu de la date de débit</label>
+      <div class="actions">
+        <button type="button" class="btn primary" id="exportCsv">Exporter la sélection</button>
+      </div>
+      <p class="hint" id="expHint"></p>
     </section>
   </section>
 

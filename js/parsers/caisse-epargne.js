@@ -185,11 +185,15 @@
           label = label.replace(/^\*\s*/, '');
           var month = parseInt(dm[2], 10);
           var year = month > st.endMonth ? st.endYear - 1 : st.endYear;
+          // Paiement carte : « CB … FACT JJMMAA » = date d'achat
+          var fm = label.match(/\bFACT (\d{2})(\d{2})(\d{2})\b/);
           var op = {
+            id: operations.length,
             statement: st.number,
             statementDate: st.endDate,
             account: acc.name,
             date: isoDate(dm[1], dm[2], String(year)),
+            purchaseDate: fm ? isoDate(fm[1], fm[2], '20' + fm[3]) : null,
             label: label,
             details: [],
             section: section ? section.title : '',

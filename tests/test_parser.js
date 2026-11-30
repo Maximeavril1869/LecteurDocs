@@ -150,14 +150,96 @@ test('année des opérations de décembre sur un relevé de janvier', function (
   assert.ok(rr.statements[0].accounts[0].ok);
 });
 
-test('export CSV', function () {
-  var out = csv.operationsToCsv(r.operations);
+test('export CSV complet', function () {
+  var out = csv.build('complet', r.operations);
   var lines = out.replace(/^﻿/, '').trim().split('\r\n');
   assert.strictEqual(lines.length, 7);
   assert.ok(/^Relevé n°;/.test(lines[0]));
-  assert.ok(lines[1].indexOf('18/04/2019;VIR SEPA EMPLOYEUR') > 0);
-  assert.ok(/;;1000,00;1000,00$/.test(lines[1]), lines[1]);
-  assert.ok(/;oui;20,50;;-20,50$/.test(lines[2]), lines[2]);
+  // trié par date : 04/04 PRLV SFR d'abord
+  assert.ok(lines[1].indexOf(';04/04/2019;;PRLV SFR;SFR;') > 0, lines[1]);
+  assert.ok(/;37,00;;-37,00$/.test(lines[1]), lines[1]);
+});
+
+test('tiers déduit du libellé', function () {
+  assert.strictEqual(csv.payeeOf('CB TOTAL FACT 190519'), 'TOTAL');
+  assert.strictEqual(csv.payeeOf('PRLV SFR'), 'SFR');
+  assert.strictEqual(csv.payeeOf('VIR SEPA DRFIP ILE DE FRANCE ET'), 'DRFIP ILE DE FRANCE ET');
+  assert.strictEqual(csv.payeeOf('RET.CHEQUE DE BANQUE CHQ BQ'), '');
+});
+
+/* Reprise fidèle de la lecture CSV de MonCompte (index.html : parseCSV, parseAmount,
+ * parseDate, guessCol, onFile, impParse) pour vérifier que l'export est lu sans réglage. */
+function monCompteImport(text) {
+  text = text.replace(/^﻿/, '');
+  var first = text.split(/\r?\n/).find(function (l) { return l.trim(); }) || '';
+  var sep = [';', '\t', ','].map(function (x) { return [x, first.split(x).length]; }).sort(function (a, b) { return b[1] - a[1]; })[0][0];
+  var rows = [], row = [], cur = '', q = false;
+  for (var i = 0; i < text.length; i++) {
+    var c = text[i];
+    if (q) { if (c === '"') { if (text[i + 1] === '"') { cur += '"'; i++; } else q = false; } else cur += c; }
+    else if (c === '"') q = true;
+    else if (c === sep) { row.push(cur); cur = ''; }
+    else if (c === '\n' || c === '\r') { if (c === '\r' && text[i + 1] === '\n') i++; row.push(cur); cur = ''; if (row.some(function (x) { return x.trim() !== ''; })) rows.push(row); row = []; }
+    else cur += c;
+  }
+  row.push(cur); if (row.some(function (x) { return x.trim() !== ''; })) rows.push(row);
+  function parseAmount(s) {
+    if (s == null) return NaN; s = String(s).replace(/[€\s ]/g, ''); if (s === '') return NaN;
+    var neg = /^\(.*\)$/.test(s) || /\d-$/.test(s); s = s.replace(/[()]/g, '').replace(/-$/, '');
+    if (s.indexOf(',') >= 0 && s.indexOf('.') >= 0) { if (s.lastIndexOf(',') > s.lastIndexOf('.')) s = s.replace(/\./g, '').replace(',', '.'); else s = s.replace(/,/g, ''); }
+    else if (s.indexOf(',') >= 0) s = s.replace(',', '.');
+    var v = parseFloat(s); if (isNaN(v)) return NaN; return neg ? -Math.abs(v) : v;
+  }
+  function parseDate(s) {
+    s = String(s || '').trim(); var m = s.match(/^(\d{4})-(\d{2})-(\d{2})/); if (m) return m[1] + '-' + m[2] + '-' + m[3];
+    m = s.match(/^(\d{1,2})[\/.\-](\d{1,2})[\/.\-](\d{2,4})/);
+    if (m) { var y = m[3]; if (y.length === 2) y = '20' + y; return y + '-' + ('0' + m[2]).slice(-2) + '-' + ('0' + m[1]).slice(-2); }
+    return null;
+  }
+  function guessCol(h, re) { return h.findIndex(function (x) { return re.test(x); }); }
+  var max = Math.max.apply(null, rows.slice(0, 10).map(function (x) { return x.length; }));
+  var hi = rows.findIndex(function (x) { return x.length === max; });
+  var header = rows[hi].map(function (x) { return x.trim(); });
+  var data = rows.slice(hi + 1).filter(function (x) { return x.length >= Math.min(3, max); });
+  var d = guessCol(header, /date/i), l = guessCol(header, /libell|label|descr|d[ée]tail|objet|intitul/i);
+  var a = guessCol(header, /montant|amount|somme/i), db = guessCol(header, /d[ée]bit/i), cr = guessCol(header, /cr[ée]dit/i);
+  var py = guessCol(header, /tiers|b[ée]n[ée]ficiaire|payee|commer[cç]ant|marchand|merchant|contrepartie|[ée]metteur|nom/i); if (py === l || py === d) py = -1;
+  var mode = (a < 0 && db >= 0 && cr >= 0) ? 'split' : 'single';
+  var ok = [], bad = 0;
+  data.forEach(function (x) {
+    var date = parseDate(x[d]); var label = String(x[l] == null ? '' : x[l]).trim();
+    var amt = mode === 'single' ? parseAmount(x[a]) : NaN;
+    if (!date || isNaN(amt) || amt === 0) { bad++; return; }
+    ok.push({ date: date, label: label, payee: py >= 0 ? String(x[py] || '').trim() : '', amount: Math.round(amt * 100) / 100 });
+  });
+  return { sep: sep, header: header, map: { date: d, label: l, payee: py, amount: a, mode: mode }, ok: ok, bad: bad };
+}
+
+test('export MonCompte lu sans réglage par l\'import de MonCompte', function () {
+  var ops = r.operations.concat([{
+    id: 99, statement: 9, statementDate: '2019-06-30', account: 'X', date: '2019-06-04', purchaseDate: '2019-05-19',
+    label: 'CB CAFE "LE ; BON" FACT 190519', details: [], section: '', frais: false, debit: 1300, credit: null
+  }, {
+    id: 100, statement: 1, statementDate: '2019-03-31', account: 'X', date: '2019-03-15', purchaseDate: null,
+    label: 'OUVERTURE ESPECES', details: [], section: '', frais: false, debit: null, credit: 0
+  }]);
+  var text = csv.build('moncompte', ops);
+  assert.ok(/^﻿Date;Libellé;Tiers;Montant\r\n/.test(text));
+  var imp = monCompteImport(text);
+  assert.strictEqual(imp.sep, ';');
+  assert.deepStrictEqual(imp.map, { date: 0, label: 1, payee: 2, amount: 3, mode: 'single' });
+  assert.strictEqual(imp.ok.length, 7);
+  assert.strictEqual(imp.bad, 1); // la ligne à 0,00
+  var sum = imp.ok.reduce(function (t, x) { return t + Math.round(x.amount * 100); }, 0);
+  var expected = ops.reduce(function (t, o) { return t + (o.credit || 0) - (o.debit || 0); }, 0);
+  assert.strictEqual(sum, expected);
+  var vir = imp.ok.filter(function (x) { return x.label === 'VIR SEPA EMPLOYEUR'; })[0];
+  assert.deepStrictEqual(vir, { date: '2019-04-18', label: 'VIR SEPA EMPLOYEUR', payee: 'EMPLOYEUR', amount: 1000 });
+  var cafe = imp.ok.filter(function (x) { return x.payee === 'CAFE "LE ; BON"'; })[0];
+  assert.strictEqual(cafe.date, '2019-06-04');
+  assert.strictEqual(cafe.amount, -13);
+  var achat = monCompteImport(csv.build('moncompte', ops, { cardDate: 'achat' }));
+  assert.strictEqual(achat.ok.filter(function (x) { return x.amount === -13; })[0].date, '2019-05-19');
 });
 
 test('version identique dans js/version.js et sw.js', function () {

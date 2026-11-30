@@ -30,12 +30,12 @@ js/app.js (affichage) ── js/csv.js (export CSV)
 | `js/pdf-text.js` | Reconstitue les lignes : regroupe les fragments pdf.js par hauteur (±2,5 pt), insère les espaces (écart > 1,2 pt), découpe en blocs (écart > 6 pt). Indépendant du type de document. |
 | `js/parsers/index.js` | Registre des parseurs (`list`, `pick`). |
 | `js/parsers/caisse-epargne.js` | Parseur des relevés Caisse d'Epargne. |
-| `js/csv.js` | Export CSV (BOM UTF-8, `;`, virgule décimale). |
-| `js/app.js` | Interface : import, bandeau de contrôle, tableau des relevés, opérations filtrables, export. |
+| `js/csv.js` | Exports CSV : format **MonCompte** (par défaut) et format **complet**, tri par date, tiers déduit du libellé. |
+| `js/app.js` | Interface : import, bandeau de contrôle, tableau des relevés, opérations filtrables et à cocher, export de la sélection. |
 | `sw.js` | Service worker : cache de tous les fichiers, nettoyé à chaque nouvelle version. |
 | `manifest.json`, `icons/` | Installation sur l'écran d'accueil. |
 | `vendor/pdfjs/` | pdf.js (build « legacy », Apache 2.0) embarqué pour fonctionner hors ligne. |
-| `tests/test_parser.js` | Tests unitaires sur des pages synthétiques (aucune donnée réelle). |
+| `tests/test_parser.js` | Tests unitaires sur des pages synthétiques (aucune donnée réelle), dont une reprise de la lecture CSV de MonCompte. |
 | `tests/check_pdf.js` | Contrôle d'un vrai PDF en local (jamais commité). |
 
 ## Contrat d'un parseur
@@ -67,6 +67,25 @@ Ajouter un type (ex. fiche de paye) : créer `js/parsers/fiche-paye.js`, l'inclu
 2. Continuité : nouveau solde du relevé n = solde précédent du relevé n+1.
 3. Rubriques avec total annoncé : |Σ opérations| = |total annoncé|.
 4. Alertes : opération sans montant, montant sans date, nouveau solde illisible, aucun relevé reconnu.
+
+## Export vers MonCompte
+
+Format calé sur l'import CSV de l'app MonCompte (dépôt `Maximeavril1869/MonCompte`, fonctions `parseCSV`, `onFile`, `impParse`, `doImport`) :
+
+| Règle MonCompte | Choix de l'export |
+|---|---|
+| Séparateur deviné sur la 1re ligne (`;`, tabulation, `,`) | `;`, BOM UTF-8 (retiré par MonCompte) |
+| En-tête = ligne la plus longue des 10 premières | une seule ligne d'en-tête, toutes les lignes ont 4 colonnes |
+| Colonne prise = **première** dont le nom contient « date », « libell… », « tiers », « montant » | exactement `Date;Libellé;Tiers;Montant` (une colonne de chaque sorte) |
+| Date `JJ/MM/AAAA` ou `AAAA-MM-JJ` | `JJ/MM/AAAA` |
+| Montant signé, virgule décimale | `-37,00` (dépense), `240,00` (recette), sans séparateur de milliers |
+| Lignes à 0,00 ignorées | signalé sous le bouton d'export |
+| Doublons = même date + montant + libellé | libellé de la banque inchangé : réimporter le même fichier n'ajoute rien |
+| Tiers facultatif, mis en majuscules | déduit seulement de `CB … FACT jjmmaa`, `PRLV …`, `VIR SEPA/INST …`, `VIREMENT VERS …`, sinon vide |
+
+Option « date d'achat » : pour les lignes `CB … FACT jjmmaa`, la date exportée devient la date d'achat au lieu de la date de débit du relevé (utile pour un compte « carte à débit différé » dans MonCompte).
+
+La sélection (cases à cocher) est en mémoire seulement ; tout est coché au chargement. Filtres : relevé, rubrique, sens (débits, crédits, frais, paiements carte), recherche, « cochées seulement ». Les boutons Tout cocher / Tout décocher agissent sur les lignes affichées.
 
 ## Confidentialité
 

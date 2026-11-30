@@ -23,3 +23,18 @@ Reste à faire :
 - Activer GitHub Pages (Settings › Pages › Deploy from a branch › `main` / `/ (root)`) — l'API Pages n'est pas accessible depuis la session Claude.
 - Tester sur iPhone / iPad réels.
 - Phase 2 : fiches de paye (attendre un exemple anonymisé).
+
+## 2026-11-30 — v1.1.0 : export MonCompte et sélection des écritures
+**Demande** : l'export doit correspondre à l'import de l'app MonCompte ; pouvoir choisir les écritures à exporter.
+
+Réalisé :
+- Lecture du code d'import de MonCompte (`index.html` : `parseCSV`, `parseAmount`, `parseDate`, `guessCol`, `onFile`, `impParse`, `doImport`).
+- Défaut trouvé dans la v1.0.0 : MonCompte prend la première colonne contenant « date », soit « Date du relevé » au lieu de la date de l'opération. Corrigé.
+- Nouveau format par défaut « MonCompte » : `Date;Libellé;Tiers;Montant`, montant signé, tri par date ; format « complet » conservé (avec date d'achat et tiers).
+- Parseur : date d'achat `purchaseDate` des paiements carte (`FACT jjmmaa`), identifiant `id` par opération.
+- Sélection : case par ligne (ou toucher la ligne), case d'en-tête, Tout cocher / Tout décocher (lignes affichées), filtres rubrique, sens (débits, crédits, frais, carte) et « cochées seulement », compteur et solde des lignes cochées.
+- Option d'export « Paiements carte : date d'achat (FACT) ».
+- Tests : 11 tests OK, dont une reprise fidèle de la lecture CSV de MonCompte ; essai réel dans MonCompte (navigateur, iPhone émulé) : colonnes reconnues sans réglage, 128 lignes importées, 0 ignorée ; exemple réel toujours 608 opérations, 36 contrôles OK.
+- Service worker `lecteurdocs-1.1.0`.
+
+Question ouverte : dans MonCompte, Maxime suit-il ses paiements CB dans un compte « carte à débit différé » ? Si oui, il ne faut pas importer les lignes CB dans le compte courant (double comptage avec le prélèvement mensuel calculé par MonCompte) mais les exporter à part, avec la date d'achat, vers le compte carte.

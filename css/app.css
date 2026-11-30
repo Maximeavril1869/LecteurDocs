@@ -74,3 +74,9 @@ table.grid { width: 100%; border-collapse: collapse; font-size: 14px; font-varia
   .grid td, .grid th { padding: 6px 5px; }
   .grid .hide-sm { display: none; }
 }
+.btn.small { min-height: 36px; padding: 0 12px; font-size: 14px; }
+.grid th.cb, .grid td.cb { width: 34px; padding-right: 0; }
+.grid td.cb input, .grid th.cb input { width: 20px; height: 20px; margin: 0; }
+.grid tr.off td:not(.cb) { opacity: .45; }
+.grid tbody tr[data-id] { cursor: pointer; }
+.filters select { max-width: 100%; min-width: 0; }
