@@ -1,6 +1,6 @@
 /* Service worker : met l'app en cache pour un usage hors ligne.
  * VERSION doit rester identique à APP_VERSION (js/version.js). */
-var VERSION = '1.4.0';
+var VERSION = '1.5.0';
 var CACHE = 'lecteurdocs-' + VERSION;
 var FILES = [
   './', 'index.html', 'manifest.json', 'css/app.css',

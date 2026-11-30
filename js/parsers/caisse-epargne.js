@@ -76,6 +76,11 @@
     var statements = [];
     var operations = [];
     var warnings = [];
+    var warningItems = []; // mêmes alertes, avec relevé et page (pour les trier)
+    function warn(stNumber, pageNum, msg) {
+      warnings.push(msg);
+      warningItems.push({ statement: stNumber, page: pageNum, message: msg });
+    }
     var st = null;      // relevé courant
     var acc = null;     // compte courant
     var section = null; // rubrique courante
@@ -169,7 +174,7 @@
           if (amtSeg) {
             var neg = /DEBITEUR/.test(text) || isDebit;
             acc.closing = neg ? -Math.abs(amount) : amount;
-          } else warnings.push('Relevé n° ' + st.number + ' : nouveau solde illisible (page ' + page.num + ').');
+          } else warn(st.number, page.num, 'Relevé n° ' + st.number + ' : nouveau solde illisible (page ' + page.num + ').');
           inTable = false; section = null; lastOp = null;
           continue;
         }
@@ -202,7 +207,7 @@
             credit: amtSeg && !isDebit ? amount : null,
             page: page.num
           };
-          if (!amtSeg) warnings.push('Relevé n° ' + st.number + ', ' + first.text + ' « ' + label + ' » : montant introuvable (page ' + page.num + ').');
+          if (!amtSeg) warn(st.number, page.num, 'Relevé n° ' + st.number + ', ' + first.text + ' « ' + label + ' » : montant introuvable (page ' + page.num + ').');
           operations.push(op);
           lastOp = op;
           if (op.debit !== null) acc.debits += op.debit;
@@ -213,7 +218,7 @@
         }
 
         if (amtSeg) {
-          warnings.push('Relevé n° ' + st.number + ' : montant sans date ignoré « ' + text + ' » (page ' + page.num + ').');
+          warn(st.number, page.num, 'Relevé n° ' + st.number + ' : montant sans date ignoré « ' + text + ' » (page ' + page.num + ').');
           continue;
         }
 
@@ -236,12 +241,38 @@
       }
     }
 
-    // 3. Contrôles
+    // Ordre chronologique des relevés (date d'arrêté puis numéro), même si le PDF
+    // les contient dans le désordre ; les opérations suivent (ordre stable).
+    var rank = {};
+    statements.map(function (S, i) { return { S: S, i: i }; }).sort(function (x, y) {
+      return x.S.endDate < y.S.endDate ? -1 : x.S.endDate > y.S.endDate ? 1 : (x.S.number - y.S.number) || (x.i - y.i);
+    }).forEach(function (x, i) { statements[i] = x.S; rank[x.S.key] = i; });
+    var stKey = {};
+    statements.forEach(function (S) { stKey[S.number + '|' + S.endDate] = S.key; });
+    var opRank = function (o) { return rank[stKey[o.statement + '|' + o.statementDate]]; };
+    operations.sort(function (x, y) { return (opRank(x) - opRank(y)) || (x.id - y.id); });
+    operations.forEach(function (o, i) { o.id = i; });
+
+    // 3. Contrôles (dans l'ordre des relevés : continuité, rubriques, solde)
     var checks = [];
     for (var s = 0; s < statements.length; s++) {
       var S = statements[s];
       for (var a = 0; a < S.accounts.length; a++) {
         var A = S.accounts[a];
+        // Continuité avec le relevé précédent pour le même compte
+        if (s > 0) {
+          var prev = null;
+          var P = statements[s - 1];
+          for (var q = 0; q < P.accounts.length; q++) if (P.accounts[q].name === A.name) prev = P.accounts[q];
+          if (prev && prev.closing !== null && A.opening !== null) {
+            var okChain = prev.closing === A.opening;
+            checks.push({
+              type: 'continuite', statement: S.number, account: A.name, ok: okChain,
+              message: 'Relevé n° ' + P.number + ' → n° ' + S.number + ' : nouveau solde ' + money.fmt(prev.closing) +
+                (okChain ? ' = ' : ' ≠ ') + 'solde précédent ' + money.fmt(A.opening)
+            });
+          }
+        }
         A.expected = A.opening === null ? null : A.opening + A.credits - A.debits;
         A.ok = A.closing !== null && A.expected === A.closing;
         checks.push({
@@ -260,25 +291,11 @@
               ', calculée ' + money.fmt(sec.net)
           });
         }
-        // Continuité avec le relevé précédent pour le même compte
-        if (s > 0) {
-          var prev = null;
-          var P = statements[s - 1];
-          for (var q = 0; q < P.accounts.length; q++) if (P.accounts[q].name === A.name) prev = P.accounts[q];
-          if (prev && prev.closing !== null && A.opening !== null) {
-            var okChain = prev.closing === A.opening;
-            checks.push({
-              type: 'continuite', statement: S.number, account: A.name, ok: okChain,
-              message: 'Relevé n° ' + P.number + ' → n° ' + S.number + ' : nouveau solde ' + money.fmt(prev.closing) +
-                (okChain ? ' = ' : ' ≠ ') + 'solde précédent ' + money.fmt(A.opening)
-            });
-          }
-        }
       }
     }
-    if (!statements.length) warnings.push('Aucun relevé reconnu dans ce PDF.');
+    if (!statements.length) warn(null, null, 'Aucun relevé reconnu dans ce PDF.');
 
-    return { kind: 'releve', statements: statements, operations: operations, checks: checks, warnings: warnings };
+    return { kind: 'releve', statements: statements, operations: operations, checks: checks, warnings: warnings, warningItems: warningItems };
   }
 
   var parser = {

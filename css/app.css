@@ -48,6 +48,12 @@ details.card summary { cursor: pointer; font-weight: 600; min-height: 28px; }
 .checks li::before { content: "✓ "; color: var(--ok); font-weight: 700; }
 .checks li.ko::before { content: "✗ "; color: var(--ko); }
 .checks li.warn::before { content: "! "; color: var(--ko); }
+.checks li[data-st] { cursor: pointer; }
+.checks li.grp { border-top: 0; padding: 12px 0 2px; font-weight: 700; color: var(--text); }
+.checks li.grp::before { content: none; }
+.checks .grp-ko { font-weight: 600; color: var(--ko); font-size: 12px; margin-left: 6px; }
+.checks .nko { color: var(--ko); font-variant-numeric: tabular-nums; }
+.checks-opt { margin-top: 10px; }
 .scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; margin: 0 -16px; padding: 0 16px; }
 table.grid { width: 100%; border-collapse: collapse; font-size: 14px; font-variant-numeric: tabular-nums; }
 .grid th { text-align: left; color: var(--muted); font-weight: 600; font-size: 12px; padding: 6px 8px; border-bottom: 1px solid var(--line); white-space: nowrap; position: sticky; top: 0; background: var(--card); }

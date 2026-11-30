@@ -32,7 +32,7 @@ js/app.js (affichage) ── js/csv.js (export CSV)
 | `js/parsers/caisse-epargne.js` | Parseur des relevés Caisse d'Epargne. |
 | `js/store.js` | Écritures « traitées » : empreinte stable de chaque écriture, mémorisée dans `localStorage` (clé `lecteurdocs.traitees.v1`). |
 | `js/csv.js` | Exports CSV : format **MonCompte** (par défaut) et format **complet**, tri par date, tiers déduit du libellé. |
-| `js/app.js` | Interface : import, bandeau de contrôle, tableau des relevés, opérations filtrables et à cocher, export de la sélection. |
+| `js/app.js` | Interface : import, bandeau et liste ordonnée des contrôles, tableau des relevés, opérations filtrables et à cocher, export de la sélection. |
 | `sw.js` | Service worker : cache de tous les fichiers, nettoyé à chaque nouvelle version. |
 | `manifest.json`, `icons/` | Installation sur l'écran d'accueil. |
 | `vendor/pdfjs/` | pdf.js (build « legacy », Apache 2.0) embarqué pour fonctionner hors ligne. |
@@ -68,6 +68,9 @@ Ajouter un type (ex. fiche de paye) : créer `js/parsers/fiche-paye.js`, l'inclu
 2. Continuité : nouveau solde du relevé n = solde précédent du relevé n+1.
 3. Rubriques avec total annoncé : |Σ opérations| = |total annoncé|.
 4. Alertes : opération sans montant, montant sans date, nouveau solde illisible, aucun relevé reconnu.
+
+Ordre (v1.5.0) : le parseur remet les relevés dans l'ordre chronologique (date d'arrêté, puis numéro), même si le PDF les mélange ; les opérations suivent (ordre stable, `id` renuméroté) et la continuité compare chaque relevé au précédent dans cet ordre. Les alertes existent en texte (`warnings`) et avec leur relevé et leur page (`warningItems`).
+Affichage (`renderChecks` dans `js/app.js`) : groupé par relevé dans l'ordre chronologique, puis continuité → alertes (par page) → rubriques → solde ; points à vérifier numérotés « n/total » ; case « Échecs seulement » (cochée d'office s'il y a des échecs) ; toucher une ligne filtre les opérations sur ce relevé.
 
 ## Export vers MonCompte
 

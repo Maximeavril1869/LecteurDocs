@@ -95,9 +95,8 @@
         '<small>' + esc(r.operations.length + ' opérations extraites · ' + r.checks.length + ' contrôles réussis') + '</small>';
       $('checksBox').open = false;
     }
-    $('checks').innerHTML =
-      r.warnings.map(function (w) { return '<li class="warn">' + esc(w) + '</li>'; }).join('') +
-      r.checks.map(function (c) { return '<li class="' + (c.ok ? '' : 'ko') + '">' + esc(c.message) + '</li>'; }).join('');
+    $('fChecksKo').checked = ko.length + r.warnings.length > 0;
+    renderChecks();
 
     // Tableau des relevés
     var rows = [];
@@ -127,6 +126,57 @@
     }).join('');
     renderOps();
   }
+
+  // Contrôles de cohérence : dans l'ordre des relevés (chronologique), puis pour
+  // chaque relevé : continuité, alertes de lecture (par page), rubriques, solde.
+  // Les points à vérifier sont numérotés ; un toucher filtre les opérations du relevé.
+  var CHECK_RANK = { continuite: 0, warn: 1, rubrique: 2, solde: 3 };
+  function orderedChecks(r) {
+    var stRank = {};
+    r.statements.forEach(function (s, i) { if (!(s.number in stRank)) stRank[s.number] = i; });
+    var items = (r.warningItems || r.warnings.map(function (w) { return { statement: null, page: null, message: w }; }))
+      .map(function (w) { return { type: 'warn', statement: w.statement, page: w.page || 0, ok: false, warn: true, message: w.message }; })
+      .concat(r.checks.map(function (c) { return { type: c.type, statement: c.statement, page: 0, ok: c.ok, message: c.message }; }));
+    items.forEach(function (it, i) { it.i = i; });
+    function sr(it) { return it.statement === null || it.statement === undefined || !(it.statement in stRank) ? -1 : stRank[it.statement]; }
+    return items.sort(function (a, b) {
+      return (sr(a) - sr(b)) || (CHECK_RANK[a.type] - CHECK_RANK[b.type]) || (a.page - b.page) || (a.i - b.i);
+    });
+  }
+  function renderChecks() {
+    var r = state.result;
+    var onlyKo = $('fChecksKo').checked;
+    var items = orderedChecks(r);
+    var nKo = 0, cur, html = [];
+    var stByNum = {};
+    r.statements.forEach(function (s) { if (!stByNum[s.number]) stByNum[s.number] = s; });
+    items.forEach(function (it) {
+      if (!it.ok) it.n = ++nKo;
+    });
+    items.forEach(function (it) {
+      if (onlyKo && it.ok) return;
+      var key = it.statement === null || it.statement === undefined ? '' : String(it.statement);
+      if (key !== cur) {
+        cur = key;
+        var s = stByNum[it.statement];
+        var nGroup = items.filter(function (x) { return !x.ok && String(x.statement) === key; }).length;
+        html.push('<li class="grp">' + (s ? esc('Relevé n° ' + s.number + ' · ' + monthLabel(s.endDate)) : 'Général') +
+          (nGroup ? ' <span class="grp-ko">' + nGroup + ' à vérifier</span>' : '') + '</li>');
+      }
+      html.push('<li class="' + (it.warn ? 'warn' : it.ok ? '' : 'ko') + '"' + (key ? ' data-st="' + esc(key) + '"' : '') + '>' +
+        (it.ok ? '' : '<b class="nko">' + it.n + '/' + nKo + '</b> ') + esc(it.message) + '</li>');
+    });
+    if (!html.length) html.push('<li>Aucun contrôle en échec.</li>');
+    $('checks').innerHTML = html.join('');
+  }
+  $('fChecksKo').addEventListener('change', function () { if (state.result) renderChecks(); });
+  $('checks').addEventListener('click', function (e) {
+    var li = e.target.closest ? e.target.closest('li[data-st]') : null;
+    if (!li) return;
+    $('fStatement').value = li.getAttribute('data-st');
+    renderOps();
+    $('fStatement').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  });
 
   function filteredOps() {
     var r = state.result;

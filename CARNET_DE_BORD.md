@@ -73,3 +73,15 @@ Réalisé :
 - Export inchangé : toujours dans l'ordre chronologique.
 - Vérifié dans le navigateur (iPhone émulé et iPad 834 px) : tri croissant / décroissant / retour, tri sur « Fait » avec filtre « Frais », tableau sans débordement ; 13 tests OK ; aucune erreur.
 - Service worker `lecteurdocs-1.4.0`.
+
+## 2026-11-30 — v1.5.0 : contrôles de cohérence dans l'ordre
+**Demande** : 36 contrôles en échec ; les avoir dans l'ordre pour vérifier les erreurs à la suite.
+
+Réalisé :
+- Relevés remis dans l'ordre chronologique par le parseur (le PDF peut les mélanger) ; opérations et contrôle de continuité suivent cet ordre.
+- Liste des contrôles groupée par relevé (intertitre « Relevé n° · mois » + nombre à vérifier), puis continuité → alertes (par page) → rubriques → solde.
+- Points à vérifier numérotés « 1/36, 2/36… » ; case « Échecs seulement » cochée d'office ; toucher une ligne affiche les opérations de ce relevé.
+- Alertes rattachées à leur relevé et leur page (`warningItems`).
+- Tests : 15 OK (2 nouveaux : relevés dans le désordre, alertes rattachées) ; navigateur (iPhone émulé) avec un PDF synthétique en désordre et en erreur : ordre, numérotation, filtre et toucher vérifiés, aucune erreur.
+- Service worker `lecteurdocs-1.5.0`.
+- À éclaircir : sur l'exemple réel, les 36 contrôles étaient tous OK ; 36 échecs = tous les contrôles, ce qui ressemble plus à un problème de lecture (autre PDF ou lecture sur iPhone) qu'à de vraies erreurs.

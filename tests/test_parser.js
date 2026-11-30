@@ -128,6 +128,25 @@ test('contrôles de soldes, rubriques et continuité', function () {
   assert.deepStrictEqual(r.warnings, []);
 });
 
+test('relevés dans le désordre : remis dans l\'ordre chronologique', function () {
+  var rr = ce.parse([p3, p1, p2]);
+  assert.deepStrictEqual(rr.statements.map(function (s) { return s.number; }), [2, 3]);
+  assert.deepStrictEqual(rr.operations.map(function (o) { return o.statement; }), [2, 2, 2, 2, 2, 3]);
+  assert.deepStrictEqual(rr.operations.map(function (o) { return o.id; }), [0, 1, 2, 3, 4, 5]);
+  rr.checks.forEach(function (c) { assert.ok(c.ok, c.message); });
+  assert.strictEqual(rr.checks[0].statement, 2);
+});
+
+test('alertes rattachées à leur relevé et leur page', function () {
+  var bad = page(4, [{ text: 'SOLDE PRECEDENT AU 31/05/19', deb: '50,00' }, { date: '10/06', text: 'PRLV SANS MONTANT' },
+    { text: 'NOUVEAU SOLDE DEBITEUR AU 30/06/19', deb: '50,00' }], 'au 30/06/2019 - N° 4');
+  var rr = ce.parse([p1, p2, p3, bad]);
+  assert.strictEqual(rr.warningItems.length, 1);
+  assert.strictEqual(rr.warningItems[0].statement, 4);
+  assert.strictEqual(rr.warningItems[0].page, 4);
+  assert.strictEqual(rr.warnings[0], rr.warningItems[0].message);
+});
+
 test('un solde faux est signalé', function () {
   var bad = page(2, [
     { text: 'SOLDE PRECEDENT AU 31/03/19', cre: '100,00' },
