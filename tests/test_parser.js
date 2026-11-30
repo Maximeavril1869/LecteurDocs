@@ -244,7 +244,8 @@ test('export MonCompte lu sans réglage par l\'import de MonCompte', function ()
     label: 'OUVERTURE ESPECES', details: [], section: '', frais: false, debit: null, credit: 0
   }]);
   var text = csv.build('moncompte', ops);
-  assert.ok(/^﻿Date;Libellé;Tiers;Montant\r\n/.test(text));
+  assert.ok(/^﻿Date;Libellé;Tiers;Montant;Relevé\r\n/.test(text));
+  assert.ok(text.indexOf(';n° 9 du 30/06/2019\r\n') > 0, 'colonne Relevé');
   var imp = monCompteImport(text);
   assert.strictEqual(imp.sep, ';');
   assert.deepStrictEqual(imp.map, { date: 0, label: 1, payee: 2, amount: 3, mode: 'single' });
@@ -278,6 +279,18 @@ test('export MonCompte en 2 fichiers : courant / carte à débit différé', fun
   assert.ok(courant.ok.every(function (x) { return !/FACT/.test(x.label); }));
   assert.ok(courant.ok.some(function (x) { return /RETRAIT DAB/.test(x.label); }));
   assert.strictEqual(csv.buildMonCompteSplit(r.operations).carte.text, null);
+});
+
+test('fichier relevés pour MonCompte (soldes des relevés concernés)', function () {
+  var txt = csv.toReleves(r.statements, r.operations.slice(0, 1));
+  var lines = txt.replace(/^﻿/, '').trim().split('\r\n');
+  assert.strictEqual(lines[0], 'Relevé;Compte;Du;Au;Solde précédent;Nouveau solde');
+  assert.strictEqual(lines.length, 2, 'seul le relevé de l\'opération cochée');
+  var o = r.operations[0], s = r.statements.filter(function (x) { return x.number === o.statement && x.endDate === o.statementDate; })[0];
+  var a = s.accounts.filter(function (x) { return x.name === o.account; })[0];
+  assert.strictEqual(lines[1].split(';')[0], csv.stmtRef(s.number, s.endDate));
+  assert.strictEqual(lines[1].split(';')[5], money.fmt(a.closing, { plain: true }));
+  assert.strictEqual(csv.toReleves(r.statements, []), null);
 });
 
 test('empreinte stable des écritures (marque « traitée »)', function () {

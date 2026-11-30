@@ -14,6 +14,13 @@
  * différé), parce que MonCompte calcule lui-même le prélèvement mensuel de la
  * carte : importer les achats CB dans le compte courant les compterait deux fois.
  *
+ * Depuis v1.7.0 : 5e colonne « Relevé » (« n° 2 du 30/04/2019 » = numéro et date
+ * d'arrêté du relevé où l'opération est passée ; pour un achat CB différé, celui du
+ * prélèvement). MonCompte (v75+) s'en sert pour rattacher la ligne au relevé ; une
+ * version plus ancienne ignore simplement la colonne.
+ * Fichier « relevés » : une ligne par relevé et par compte, avec ses soldes,
+ * « Relevé;Compte;Du;Au;Solde précédent;Nouveau solde ».
+ *
  * Format « complet » : toutes les informations extraites (relevé, rubrique, détails…).
  */
 (function (root) {
@@ -50,13 +57,35 @@
     return (opts && opts.cardDate === 'achat' && o.purchaseDate) ? o.purchaseDate : o.date;
   }
 
+  // Référence lisible d'un relevé : « n° 2 du 30/04/2019 ».
+  function stmtRef(number, endDate) { return 'n° ' + number + ' du ' + frDate(endDate); }
+
   function toMonCompte(ops, opts) {
-    var out = ['Date;Libellé;Tiers;Montant'];
+    var out = ['Date;Libellé;Tiers;Montant;Relevé'];
     for (var i = 0; i < ops.length; i++) {
       var o = ops[i];
-      out.push([frDate(opDate(o, opts)), o.label, payeeOf(o.label).toUpperCase(), money.fmt(signed(o), { plain: true })].map(cell).join(';'));
+      out.push([frDate(opDate(o, opts)), o.label, payeeOf(o.label).toUpperCase(), money.fmt(signed(o), { plain: true }),
+        o.statementDate ? stmtRef(o.statement, o.statementDate) : ''].map(cell).join(';'));
     }
     return '﻿' + out.join('\r\n') + '\r\n';
+  }
+
+  // Relevés concernés par les opérations données (même numéro, même date d'arrêté, même compte),
+  // dans l'ordre des relevés ; null s'il n'y en a aucun.
+  function toReleves(statements, ops) {
+    var want = {};
+    ops.forEach(function (o) { want[o.statement + '|' + o.statementDate + '|' + o.account] = true; });
+    var out = ['Relevé;Compte;Du;Au;Solde précédent;Nouveau solde'], n = 0;
+    statements.forEach(function (s) {
+      s.accounts.forEach(function (a) {
+        if (!want[s.number + '|' + s.endDate + '|' + a.name]) return;
+        out.push([stmtRef(s.number, s.endDate), a.name, frDate(s.startDate), frDate(s.endDate),
+          a.opening === null ? '' : money.fmt(a.opening, { plain: true }),
+          a.closing === null ? '' : money.fmt(a.closing, { plain: true })].map(cell).join(';'));
+        n++;
+      });
+    });
+    return n ? '﻿' + out.join('\r\n') + '\r\n' : null;
   }
 
   var HEADER = ['Relevé n°', 'Arrêté au', 'Compte', 'Date', 'Date d\'achat', 'Libellé', 'Tiers', 'Détails', 'Rubrique', 'Frais', 'Débit', 'Crédit', 'Montant'];
@@ -104,7 +133,7 @@
     };
   }
 
-  var api = { build: build, buildMonCompteSplit: buildMonCompteSplit, isDeferredCard: isDeferredCard, toMonCompte: toMonCompte, toComplet: toComplet, payeeOf: payeeOf, frDate: frDate, opDate: opDate };
+  var api = { build: build, toReleves: toReleves, stmtRef: stmtRef, buildMonCompteSplit: buildMonCompteSplit, isDeferredCard: isDeferredCard, toMonCompte: toMonCompte, toComplet: toComplet, payeeOf: payeeOf, frDate: frDate, opDate: opDate };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else { root.LD = root.LD || {}; root.LD.csv = api; }
 })(this);

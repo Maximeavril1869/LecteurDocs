@@ -79,8 +79,8 @@ Format calé sur l'import CSV de l'app MonCompte (dépôt `Maximeavril1869/MonCo
 | Règle MonCompte | Choix de l'export |
 |---|---|
 | Séparateur deviné sur la 1re ligne (`;`, tabulation, `,`) | `;`, BOM UTF-8 (retiré par MonCompte) |
-| En-tête = ligne la plus longue des 10 premières | une seule ligne d'en-tête, toutes les lignes ont 4 colonnes |
-| Colonne prise = **première** dont le nom contient « date », « libell… », « tiers », « montant » | exactement `Date;Libellé;Tiers;Montant` (une colonne de chaque sorte) |
+| En-tête = ligne la plus longue des 10 premières | une seule ligne d'en-tête, toutes les lignes ont 5 colonnes |
+| Colonne prise = **première** dont le nom contient « date », « libell… », « tiers », « montant » | exactement `Date;Libellé;Tiers;Montant;Relevé` (une colonne de chaque sorte ; « Relevé » ne ressemble à aucune autre) |
 | Date `JJ/MM/AAAA` ou `AAAA-MM-JJ` | `JJ/MM/AAAA` |
 | Montant signé, virgule décimale | `-37,00` (dépense), `240,00` (recette), sans séparateur de milliers |
 | Lignes à 0,00 ignorées | signalé sous le bouton d'export |
@@ -91,6 +91,10 @@ Format par défaut **« MonCompte : courant + carte (2 fichiers) »** (choix de 
 - `…-moncompte-carte.csv` : achats carte à débit différé (rubrique « Paiements différés carte » ou libellé `CB … FACT jjmmaa`), datés à la **date d'achat** ;
 - `…-moncompte-courant.csv` : tout le reste (prélèvements, virements, frais, retraits DAB, remboursements CB crédités directement…), à la date du relevé.
 Partagés ensemble via la feuille de partage iOS, sinon deux téléchargements.
+
+**Rapprochement par relevé (v1.7.0, pour MonCompte v75)** :
+- colonne `Relevé` = `n° 2 du 30/04/2019` (numéro + date d'arrêté du relevé où l'opération est passée ; pour un achat CB différé, le relevé du prélèvement, quelle que soit la date exportée) ;
+- fichier `…-moncompte-releves.csv` ajouté à l'export (formats MonCompte) : `Relevé;Compte;Du;Au;Solde précédent;Nouveau solde`, une ligne par relevé et par compte **concernés par les lignes cochées** (`csv.toReleves`). MonCompte le reconnaît à ses colonnes de solde et crée ou complète ses relevés.
 
 Option « date d'achat » (format 1 seul fichier) : pour les lignes `CB … FACT jjmmaa`, la date exportée devient la date d'achat au lieu de la date de débit du relevé (utile pour un compte « carte à débit différé » dans MonCompte).
 

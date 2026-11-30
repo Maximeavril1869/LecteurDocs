@@ -97,3 +97,13 @@ Réalisé :
 - Idée transmise pour MonCompte (hors de ce dépôt) : rattacher les opérations à un relevé pour faciliter le contrôle.
 - Tests : 15 OK ; navigateur (iPhone émulé) : repli, mémorisation après rechargement, ouverture par toucher d'un contrôle ; aucune erreur.
 - Service worker `lecteurdocs-1.6.0`.
+
+## 2026-11-30 — v1.7.0 : relevés exportés pour le rapprochement dans MonCompte
+**Demande** : rattacher les opérations à un relevé dans MonCompte (pointage comme un logiciel comptable). Choix de Maxime : import depuis LecteurDocs **et** saisie manuelle dans MonCompte.
+
+Réalisé :
+- CSV MonCompte : 5e colonne « Relevé » (`n° 2 du 30/04/2019`) ; les achats CB différés portent le relevé du prélèvement.
+- Nouveau fichier `…-moncompte-releves.csv` à chaque export MonCompte : n°, compte, du, au, solde précédent, nouveau solde des relevés concernés par la sélection.
+- Texte d'aide sous le bouton d'export.
+- 16 tests OK (1 nouveau : fichier relevés ; en-tête à 5 colonnes toujours lu sans réglage par l'import MonCompte).
+- Service worker `lecteurdocs-1.7.0`.

@@ -322,6 +322,9 @@
       split = ' Fichier « courant » : ' + (sel.length - nCarte) + ' ligne(s), à importer dans le compte courant. Fichier « carte » : ' +
         nCarte + ' achat(s) CB à leur date d’achat, à importer dans le compte carte à débit différé (MonCompte calcule lui-même le prélèvement mensuel).';
     }
+    if ($('expFormat').value !== 'complet' && sel.length) {
+      split += ' Fichier « relevés » : soldes des relevés concernés, à importer dans le compte courant pour le rapprochement (MonCompte v75 ou plus).';
+    }
     $('exportCsv').disabled = !sel.length;
     $('expHint').textContent = sel.length
       ? 'Solde des lignes cochées : ' + money.fmt(sum, { sign: true }) + ' €.' +
@@ -414,16 +417,19 @@
     if (!ops.length) return;
     var format = $('expFormat').value;
     var base = (state.fileName || 'releve');
+    var files = [];
     if (format === 'moncompte2') {
       var sp = LD.csv.buildMonCompteSplit(ops);
-      var files = [];
       if (sp.courant.text) files.push({ name: base + '-moncompte-courant.csv', text: sp.courant.text });
       if (sp.carte.text) files.push({ name: base + '-moncompte-carte.csv', text: sp.carte.text });
-      saveFiles(files);
-      return;
+    } else {
+      var csv = LD.csv.build(format, ops, { cardDate: $('expCardDate').checked ? 'achat' : 'debit' });
+      files.push({ name: base + (format === 'moncompte' ? '-moncompte' : '-complet') + '.csv', text: csv });
     }
-    var csv = LD.csv.build(format, ops, { cardDate: $('expCardDate').checked ? 'achat' : 'debit' });
-    saveFiles([{ name: base + (format === 'moncompte' ? '-moncompte' : '-complet') + '.csv', text: csv }]);
+    // Soldes des relevés concernés, pour le rapprochement dans MonCompte
+    var rel = format !== 'complet' && LD.csv.toReleves(state.result.statements, ops);
+    if (rel) files.push({ name: base + '-moncompte-releves.csv', text: rel });
+    saveFiles(files);
   });
 
   syncExportOptions();
