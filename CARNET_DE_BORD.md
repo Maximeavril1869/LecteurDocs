@@ -50,3 +50,15 @@ Réalisé :
 - Service worker `lecteurdocs-1.2.0`.
 
 Remarque : un remboursement « CB CASTORAMA » (relevé n° 8, rubrique Virements reçus, sans « FACT ») est crédité directement sur le compte courant : il reste dans le fichier courant.
+
+## 2026-11-30 — v1.3.0 : écritures « traitées »
+**Demande** : une colonne de cases à cocher pour masquer les écritures déjà traitées.
+
+Réalisé :
+- Colonne « Fait » (à droite), distincte de la case d'export (à gauche). Écriture traitée : barrée, masquée par défaut, retirée de la sélection d'export.
+- Filtre « Afficher les traitées », bouton « Marquer les cochées comme traitées », bouton « Effacer les marques ».
+- Mémorisation sur l'appareil (`localStorage`, `js/store.js`) : seulement une empreinte par écriture + la date du marquage. **Écart** avec la v1 (« rien n'est conservé ») : le texte d'accueil le dit désormais.
+- Identifiant stable : empreinte de compte, date d'arrêté du relevé, date, libellé, débit, crédit et rang (doublons du même jour).
+- iPhone : Débit et Crédit fusionnés en une colonne « Montant » signée pour que le tableau tienne en largeur (iPad inchangé).
+- Tests : 13 tests OK ; navigateur (iPhone émulé) : marquage, masquage, persistance après rechargement de l'app et du PDF, démarquage, effacement ; aucune erreur.
+- Service worker `lecteurdocs-1.3.0` (ajout de `js/store.js`).

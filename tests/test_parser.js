@@ -8,6 +8,7 @@ var ce = require('../js/parsers/caisse-epargne.js');
 var registry = require('../js/parsers/index.js');
 var money = require('../js/money.js');
 var csv = require('../js/csv.js');
+var store = require('../js/store.js');
 
 var passed = 0;
 function test(name, fn) { fn(); passed++; console.log('ok -', name); }
@@ -258,6 +259,24 @@ test('export MonCompte en 2 fichiers : courant / carte à débit différé', fun
   assert.ok(courant.ok.every(function (x) { return !/FACT/.test(x.label); }));
   assert.ok(courant.ok.some(function (x) { return /RETRAIT DAB/.test(x.label); }));
   assert.strictEqual(csv.buildMonCompteSplit(r.operations).carte.text, null);
+});
+
+test('empreinte stable des écritures (marque « traitée »)', function () {
+  var a = store.assignKeys(ce.parse([p1, p2, p3]).operations).map(function (o) { return o.key; });
+  var b = store.assignKeys(ce.parse([p1, p2, p3]).operations).map(function (o) { return o.key; });
+  assert.deepStrictEqual(a, b, 'même PDF relu = mêmes empreintes');
+  assert.ok(a.every(function (k) { return /^[0-9a-f]{16}$/.test(k); }));
+  assert.strictEqual(new Set(a).size, a.length, 'empreintes toutes différentes');
+  // Le relevé n° 3 seul (autre PDF) garde les mêmes empreintes pour ses écritures
+  var c = store.assignKeys(ce.parse([p3]).operations).map(function (o) { return o.key; });
+  assert.strictEqual(c[0], a[a.length - 1]);
+  // Deux écritures identiques le même jour : empreintes distinctes
+  var dup = [{ account: 'C', statementDate: '2019-06-30', date: '2019-06-04', label: 'CB CAFE PASCAL FACT 290519', debit: 1300, credit: null },
+             { account: 'C', statementDate: '2019-06-30', date: '2019-06-04', label: 'CB CAFE PASCAL FACT 290519', debit: 1300, credit: null }];
+  store.assignKeys(dup);
+  assert.notStrictEqual(dup[0].key, dup[1].key);
+  // Rien en clair dans l'empreinte
+  assert.ok(dup[0].key.indexOf('CAFE') < 0);
 });
 
 test('version identique dans js/version.js et sw.js', function () {

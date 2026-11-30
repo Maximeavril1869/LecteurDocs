@@ -6,7 +6,7 @@
   var money = LD.money;
   var $ = function (id) { return document.getElementById(id); };
 
-  var state = { result: null, fileName: '', selected: {} };
+  var state = { result: null, fileName: '', selected: {}, done: LD.store.load() };
 
   $('version').textContent = 'v' + APP_VERSION;
   $('version2').textContent = APP_VERSION;
@@ -59,8 +59,11 @@
       var r = pick.parser.parse(pages);
       r.parserLabel = pick.parser.label;
       state.result = r;
+      LD.store.assignKeys(r.operations);
+      state.done = LD.store.load();
       state.selected = {};
-      r.operations.forEach(function (o) { state.selected[o.id] = true; });
+      // Coché pour l'export = tout ce qui n'est pas déjà traité
+      r.operations.forEach(function (o) { if (!state.done[o.key]) state.selected[o.id] = true; });
       status(pick.parser.label + ' · ' + pages.length + ' pages lues.');
       render();
     }).catch(function (err) {
@@ -131,6 +134,7 @@
     var sec = $('fSection').value;
     var sens = $('fSens').value;
     var onlySel = $('fOnlySel').checked;
+    var showDone = $('fShowDone').checked;
     var q = $('fText').value.trim().toLowerCase();
     return r.operations.filter(function (o) {
       if (n && String(o.statement) !== n) return false;
@@ -140,6 +144,7 @@
       if (sens === 'frais' && !o.frais) return false;
       if (sens === 'carte' && !/^CB /.test(o.label)) return false;
       if (onlySel && !state.selected[o.id]) return false;
+      if (!showDone && state.done[o.key]) return false;
       if (q) {
         var hay = (o.label + ' ' + o.details.join(' ') + ' ' + o.section).toLowerCase();
         if (hay.indexOf(q) < 0) return false;
@@ -161,20 +166,27 @@
     ops.forEach(function (o) {
       var key = o.statement + '|' + o.section;
       if (key !== lastKey) {
-        html.push('<tr class="sec"><td colspan="5">Relevé n° ' + esc(o.statement) + (o.section ? ' · ' + esc(o.section) : '') + '</td></tr>');
+        html.push('<tr class="sec"><td colspan="7">Relevé n° ' + esc(o.statement) + (o.section ? ' · ' + esc(o.section) : '') + '</td></tr>');
         lastKey = key;
       }
       var on = !!state.selected[o.id];
+      var done = !!state.done[o.key];
       deb += o.debit || 0; cre += o.credit || 0;
-      html.push('<tr data-id="' + o.id + '"' + (on ? '' : ' class="off"') + '><td class="cb"><input type="checkbox" data-id="' + o.id + '"' + (on ? ' checked' : '') +
+      html.push('<tr data-id="' + o.id + '" class="' + (on ? '' : 'off') + (done ? ' done' : '') + '"><td class="cb"><input type="checkbox" data-id="' + o.id + '"' + (on ? ' checked' : '') +
         ' aria-label="Exporter cette ligne"></td><td class="date">' + esc(frDate(o.date).slice(0, 5)) + '</td><td class="lbl">' + esc(o.label) +
         (o.frais ? '<span class="tag">frais</span>' : '') +
         (showDet && o.details.length ? '<span class="det">' + esc(o.details.join(' · ')) + '</span>' : '') + '</td>' +
-        '<td class="num deb">' + esc(money.fmt(o.debit)) + '</td><td class="num cre">' + esc(money.fmt(o.credit)) + '</td></tr>');
+        '<td class="num deb hide-sm">' + esc(money.fmt(o.debit)) + '</td><td class="num cre hide-sm">' + esc(money.fmt(o.credit)) + '</td>' +
+        '<td class="num show-sm ' + (o.debit !== null ? 'deb' : 'cre') + '">' + esc(o.debit !== null ? '-' + money.fmt(o.debit) : money.fmt(o.credit)) + '</td>' +
+        '<td class="cb tr"><input type="checkbox" class="done-box"' + (done ? ' checked' : '') + ' aria-label="Écriture traitée"></td></tr>');
     });
     $('ops').tBodies[0].innerHTML = html.join('');
     $('ops').tFoot.innerHTML = '<tr><td></td><td></td><td>Total affiché (' + ops.length + ')</td><td class="num deb">' + esc(money.fmt(deb)) +
-      '</td><td class="num cre">' + esc(money.fmt(cre)) + '</td></tr>';
+      '</td><td class="num cre">' + esc(money.fmt(cre)) + '</td><td></td></tr>';
+    if (window.matchMedia && window.matchMedia('(max-width: 600px)').matches) {
+      $('ops').tFoot.innerHTML = '<tr><td></td><td></td><td>Total affiché (' + ops.length + ')</td><td class="num">' +
+        esc(money.fmt(cre - deb, { sign: true })) + '</td><td></td></tr>';
+    }
     updateSelInfo(ops);
   }
 
@@ -186,7 +198,11 @@
     head.checked = ops.length > 0 && nOnShown === ops.length;
     head.indeterminate = nOnShown > 0 && nOnShown < ops.length;
     var total = state.result.operations.length;
-    $('count').textContent = ops.length + ' affichée(s) · ' + sel.length + ' cochée(s) sur ' + total;
+    var nDone = state.result.operations.filter(function (o) { return state.done[o.key]; }).length;
+    $('count').textContent = ops.length + ' affichée(s) · ' + sel.length + ' cochée(s) sur ' + total +
+      (nDone ? ' · ' + nDone + ' traitée(s)' + ($('fShowDone').checked ? '' : ' masquée(s)') : '');
+    $('markDone').disabled = !sel.length;
+    $('clearDone').hidden = !nDone;
     var sum = 0, zero = 0;
     sel.forEach(function (o) { var v = (o.credit || 0) - (o.debit || 0); sum += v; if (!v) zero++; });
     $('exportCsv').textContent = 'Exporter la sélection (' + sel.length + ')';
@@ -208,21 +224,49 @@
     renderOps();
   }
 
-  ['fStatement', 'fSection', 'fSens', 'fDetails', 'fOnlySel'].forEach(function (id) { $(id).addEventListener('change', renderOps); });
+  ['fStatement', 'fSection', 'fSens', 'fDetails', 'fOnlySel', 'fShowDone'].forEach(function (id) { $(id).addEventListener('change', renderOps); });
   $('fText').addEventListener('input', renderOps);
   $('selAll').addEventListener('click', function () { setSelected(filteredOps(), true); });
   $('selNone').addEventListener('click', function () { setSelected(filteredOps(), false); });
   $('selHead').addEventListener('change', function (e) { setSelected(filteredOps(), e.target.checked); });
 
-  // Coche / décoche une ligne (case ou toute la ligne)
+  // « Traitée » : mémorisé sur l'appareil ; une écriture traitée sort de la sélection d'export.
+  function setDone(ops, on) {
+    var today = new Date().toISOString().slice(0, 10);
+    ops.forEach(function (o) {
+      if (on) { state.done[o.key] = today; delete state.selected[o.id]; }
+      else { delete state.done[o.key]; state.selected[o.id] = true; }
+    });
+    if (!LD.store.save(state.done)) status('Attention : ce navigateur ne permet pas de mémoriser les écritures traitées.');
+    renderOps();
+  }
+
+  $('markDone').addEventListener('click', function () {
+    var sel = selectedOps();
+    if (sel.length) setDone(sel, true);
+  });
+  $('clearDone').addEventListener('click', function () {
+    if (!window.confirm('Effacer toutes les marques « traitée » mémorisées sur cet appareil ?')) return;
+    state.done = {};
+    LD.store.clear();
+    state.result.operations.forEach(function (o) { state.selected[o.id] = true; });
+    renderOps();
+  });
+
+  // Coche / décoche une ligne (case ou toute la ligne) ; colonne de droite = traitée
   $('ops').tBodies[0].addEventListener('click', function (e) {
     var tr = e.target.closest ? e.target.closest('tr[data-id]') : null;
     if (!tr) return;
     var id = tr.getAttribute('data-id');
-    var box = tr.querySelector('input[type=checkbox]');
+    if (e.target.closest('td.tr')) {
+      var op = state.result.operations[id];
+      setDone([op], !state.done[op.key]);
+      return;
+    }
+    var box = tr.querySelector('td.cb input');
     if (e.target !== box) box.checked = !box.checked;
     if (box.checked) state.selected[id] = true; else delete state.selected[id];
-    tr.className = box.checked ? '' : 'off';
+    tr.classList.toggle('off', !box.checked);
     if ($('fOnlySel').checked && !box.checked) renderOps(); else updateSelInfo();
   });
 

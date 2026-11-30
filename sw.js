@@ -1,10 +1,10 @@
 /* Service worker : met l'app en cache pour un usage hors ligne.
  * VERSION doit rester identique à APP_VERSION (js/version.js). */
-var VERSION = '1.2.0';
+var VERSION = '1.3.0';
 var CACHE = 'lecteurdocs-' + VERSION;
 var FILES = [
   './', 'index.html', 'manifest.json', 'css/app.css',
-  'js/version.js', 'js/money.js', 'js/pdf-text.js', 'js/csv.js',
+  'js/version.js', 'js/money.js', 'js/pdf-text.js', 'js/csv.js', 'js/store.js',
   'js/parsers/caisse-epargne.js', 'js/parsers/index.js', 'js/app.js',
   'vendor/pdfjs/pdf.min.js', 'vendor/pdfjs/pdf.worker.min.js',
   'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png'

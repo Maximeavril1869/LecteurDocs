@@ -30,6 +30,7 @@ js/app.js (affichage) ── js/csv.js (export CSV)
 | `js/pdf-text.js` | Reconstitue les lignes : regroupe les fragments pdf.js par hauteur (±2,5 pt), insère les espaces (écart > 1,2 pt), découpe en blocs (écart > 6 pt). Indépendant du type de document. |
 | `js/parsers/index.js` | Registre des parseurs (`list`, `pick`). |
 | `js/parsers/caisse-epargne.js` | Parseur des relevés Caisse d'Epargne. |
+| `js/store.js` | Écritures « traitées » : empreinte stable de chaque écriture, mémorisée dans `localStorage` (clé `lecteurdocs.traitees.v1`). |
 | `js/csv.js` | Exports CSV : format **MonCompte** (par défaut) et format **complet**, tri par date, tiers déduit du libellé. |
 | `js/app.js` | Interface : import, bandeau de contrôle, tableau des relevés, opérations filtrables et à cocher, export de la sélection. |
 | `sw.js` | Service worker : cache de tous les fichiers, nettoyé à chaque nouvelle version. |
@@ -92,8 +93,16 @@ Option « date d'achat » (format 1 seul fichier) : pour les lignes `CB … FACT
 
 La sélection (cases à cocher) est en mémoire seulement ; tout est coché au chargement. Filtres : relevé, rubrique, sens (débits, crédits, frais, paiements carte), recherche, « cochées seulement ». Les boutons Tout cocher / Tout décocher agissent sur les lignes affichées.
 
+## Écritures « traitées »
+
+- Colonne « Fait » à droite du tableau, distincte de la case d'export à gauche. Une écriture traitée est barrée, **masquée** par défaut (filtre « Afficher les traitées ») et **retirée de la sélection d'export** ; la décocher la remet dans la sélection.
+- « Marquer les cochées comme traitées » : marque d'un coup toutes les écritures cochées pour l'export (ex. juste après un import dans MonCompte). « Effacer les marques » remet tout à zéro (avec confirmation).
+- Au chargement d'un PDF, toutes les écritures non traitées sont cochées pour l'export.
+- **Identifiant stable** : empreinte (double FNV-1a, 16 caractères hexadécimaux) de `compte | date d'arrêté du relevé | date d'opération | libellé | débit | crédit | rang`. Le rang (1, 2…) sépare deux écritures identiques du même relevé. Relire le même PDF, ou un autre PDF qui contient le même relevé, redonne les mêmes empreintes. Limite : si la banque change le libellé ou la mise en page d'un relevé déjà traité, ses écritures seront vues comme nouvelles.
+- Mémorisation : `localStorage` de Safari, propre à l'appareil et à l'adresse de l'app (pas de synchronisation iPhone ↔ iPad). Ne contient que `{ empreinte: date du marquage }`, aucun libellé ni montant.
+
 ## Confidentialité
 
-- Aucun appel réseau pour les données (CSP `default-src 'self'`), aucun stockage (ni localStorage ni IndexedDB) : tout disparaît à la fermeture.
+- Aucun appel réseau pour les données (CSP `default-src 'self'`). Seul stockage : les empreintes des écritures traitées dans `localStorage` (cf. ci-dessus) ; le PDF et les écritures disparaissent à la fermeture.
 - `.gitignore` exclut `*.pdf` et `*.csv` : aucun relevé réel ne doit entrer dans le dépôt.
 - pdf.js est appelé avec `isEvalSupported: false`.

@@ -81,3 +81,13 @@ table.grid { width: 100%; border-collapse: collapse; font-size: 14px; font-varia
 .grid tbody tr[data-id] { cursor: pointer; }
 .filters select { max-width: 100%; min-width: 0; }
 [hidden] { display: none !important; }
+.grid th.tr { font-size: 11px; text-align: center; width: 48px; padding-left: 4px; }
+.grid td.tr { text-align: center; padding-left: 4px; }
+.grid tr.done td:not(.tr):not(.cb) { text-decoration: line-through; opacity: .5; }
+@media (max-width: 600px) {
+  .grid th.tr, .grid td.tr { width: 36px; padding-left: 2px; padding-right: 0; }
+  .grid th.cb, .grid td.cb { width: 28px; }
+  .ops td.date { padding-left: 2px; }
+}
+.grid .show-sm { display: none; }
+@media (max-width: 600px) { .grid .show-sm { display: table-cell; } }
