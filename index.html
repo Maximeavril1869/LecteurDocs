@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#F4F6F8">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="LecteurDocs">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; worker-src 'self' blob:; connect-src 'self' blob: data:">
+<title>LecteurDocs</title>
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="icon" type="image/png" href="icons/icon-192.png">
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+<header class="app-header">
+  <h1>LecteurDocs</h1>
+  <p>Extraction de PDF, 100 % sur ton appareil · <span class="version" id="version"></span></p>
+</header>
+
+<main>
+  <section class="card" id="import">
+    <h2>Importer un PDF</h2>
+    <label class="field">
+      <span>Type de document</span>
+      <select id="docType">
+        <option value="">Détection automatique</option>
+      </select>
+    </label>
+    <label class="btn primary file-btn">
+      <input type="file" id="file" accept="application/pdf,.pdf">
+      Choisir un PDF
+    </label>
+    <p class="hint" id="status">Le fichier est lu dans ton navigateur. Rien n'est envoyé ni conservé.</p>
+  </section>
+
+  <section id="results" hidden>
+    <div class="banner" id="banner"></div>
+    <details class="card" id="checksBox">
+      <summary>Contrôles de cohérence</summary>
+      <ul class="checks" id="checks"></ul>
+    </details>
+
+    <section class="card">
+      <h2>Relevés</h2>
+      <div class="scroll">
+        <table class="grid" id="statements">
+          <thead><tr><th>N°</th><th>Mois</th><th class="num">Solde préc.</th><th class="num hide-sm">Crédits</th><th class="num hide-sm">Débits</th><th class="num">Nouveau solde</th><th></th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>Opérations</h2>
+      <div class="filters">
+        <select id="fStatement" aria-label="Relevé"><option value="">Tous les relevés</option></select>
+        <input type="search" id="fText" placeholder="Rechercher (libellé, détail…)" autocomplete="off">
+        <label class="check"><input type="checkbox" id="fDetails"> Détails</label>
+      </div>
+      <div class="actions">
+        <button type="button" class="btn" id="exportCsv">Exporter en CSV</button>
+        <span class="hint" id="count"></span>
+      </div>
+      <div class="scroll">
+        <table class="grid ops" id="ops">
+          <thead><tr><th>Date</th><th>Libellé</th><th class="num">Débit</th><th class="num">Crédit</th></tr></thead>
+          <tbody></tbody>
+          <tfoot></tfoot>
+        </table>
+      </div>
+    </section>
+  </section>
+
+  <footer class="foot">LecteurDocs · version <span id="version2"></span></footer>
+</main>
+
+<script src="js/version.js"></script>
+<script src="vendor/pdfjs/pdf.min.js"></script>
+<script src="js/money.js"></script>
+<script src="js/pdf-text.js"></script>
+<script src="js/csv.js"></script>
+<script src="js/parsers/caisse-epargne.js"></script>
+<script src="js/parsers/index.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>

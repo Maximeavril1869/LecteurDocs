@@ -1,0 +1,8 @@
+{
+  "name": "lecteurdocs",
+  "private": true,
+  "description": "PWA locale d'extraction de données de PDF (relevés bancaires).",
+  "scripts": {
+    "test": "node tests/test_parser.js"
+  }
+}

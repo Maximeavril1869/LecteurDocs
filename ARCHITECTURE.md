@@ -1,0 +1,75 @@
+# Architecture de LecteurDocs
+
+PWA statique (HTML / CSS / JavaScript sans framework ni build), hébergée sur GitHub Pages, utilisable hors ligne. Tout le traitement a lieu dans le navigateur.
+
+## Flux de données
+
+```
+PDF choisi par l'utilisateur
+   │  (ArrayBuffer, jamais envoyé)
+   ▼
+vendor/pdfjs (pdf.js 3.11.174, lecture du texte + positions)
+   ▼
+js/pdf-text.js   → pages = [{ num, lines: [{ y, text, segs: [{ text, x0, x1 }] }] }]
+   ▼
+js/parsers/index.js  → choisit le parseur (detect() le plus élevé, ou choix manuel)
+   ▼
+js/parsers/<type>.js → résultat { kind, ... } (relevés, opérations, contrôles, alertes)
+   ▼
+js/app.js (affichage) ── js/csv.js (export CSV)
+```
+
+## Fichiers
+
+| Fichier | Rôle |
+|---|---|
+| `index.html` | Page unique, réglages iOS (haut d'écran identique à Plan du jour), CSP stricte. |
+| `css/app.css` | Styles, thème clair / sombre, tableaux défilants sur iPhone. |
+| `js/version.js` | `APP_VERSION` : **seul endroit** où changer la version (avec `VERSION` de `sw.js`). |
+| `js/money.js` | Montants en centimes entiers (`parseCents`, `fmt`), aucun calcul en flottants. |
+| `js/pdf-text.js` | Reconstitue les lignes : regroupe les fragments pdf.js par hauteur (±2,5 pt), insère les espaces (écart > 1,2 pt), découpe en blocs (écart > 6 pt). Indépendant du type de document. |
+| `js/parsers/index.js` | Registre des parseurs (`list`, `pick`). |
+| `js/parsers/caisse-epargne.js` | Parseur des relevés Caisse d'Epargne. |
+| `js/csv.js` | Export CSV (BOM UTF-8, `;`, virgule décimale). |
+| `js/app.js` | Interface : import, bandeau de contrôle, tableau des relevés, opérations filtrables, export. |
+| `sw.js` | Service worker : cache de tous les fichiers, nettoyé à chaque nouvelle version. |
+| `manifest.json`, `icons/` | Installation sur l'écran d'accueil. |
+| `vendor/pdfjs/` | pdf.js (build « legacy », Apache 2.0) embarqué pour fonctionner hors ligne. |
+| `tests/test_parser.js` | Tests unitaires sur des pages synthétiques (aucune donnée réelle). |
+| `tests/check_pdf.js` | Contrôle d'un vrai PDF en local (jamais commité). |
+
+## Contrat d'un parseur
+
+```js
+{
+  id: 'caisse-epargne',              // identifiant unique
+  label: "Relevé de compte …",       // libellé du menu « Type de document »
+  detect: function (pages) { … },   // score 0..1 (0 = pas ce type)
+  parse:  function (pages) { … }     // { kind: 'releve' | 'paie' | …, … }
+}
+```
+Ajouter un type (ex. fiche de paye) : créer `js/parsers/fiche-paye.js`, l'inclure dans `index.html`, `sw.js` (liste FILES) et `js/parsers/index.js` (partie Node), puis ajouter un rendu pour son `kind` dans `js/app.js`.
+
+## Parseur Caisse d'Epargne : règles
+
+- **Relevé** : ligne « au JJ/MM/AAAA - N° n » en haut de chaque page ; un changement de date/numéro ouvre un nouveau relevé. Les pages sans tableau (mentions légales, pages vides) sont ignorées.
+- **Colonnes** : sur chaque page, la ligne d'en-tête « Date / Détail des opérations / Débit / Crédit » donne la position des colonnes. Un montant (sans signe) est un **débit** ou un **crédit** selon la colonne dont le bord droit est le plus proche.
+- **Compte** : ligne juste au-dessus de l'en-tête (« - COMPTE DE DEPOT - N° », « (suite) » = même compte).
+- **Opération** : ligne qui commence par JJ/MM dans la colonne Date ; année déduite de la date du relevé (mois > mois du relevé ⇒ année précédente).
+- **Frais** : libellé commençant par « * » (marqué `frais`, étoile retirée).
+- **Rubriques** : liste connue (Opérations de dépôt, Virements reçus, Frais bancaires et cotisations, Paiements différés carte, Retraits carte, Prélèvements, Paiements chèques, Opérations diverses…) ou titre en minuscules sans chiffre ; le total annoncé (« : -31,50 ¤ », « montant prélevé le … : 300,06 ¤ ») est contrôlé.
+- **Détails** : toute autre ligne sous une opération (références, mandat, provenance…), y compris en haut de la page suivante.
+- **Soldes** : « SOLDE PRECEDENT » et « NOUVEAU SOLDE CREDITEUR / DEBITEUR » (débiteur = négatif).
+
+## Contrôles
+
+1. Par relevé et par compte : solde précédent + Σ crédits − Σ débits = nouveau solde (au centime).
+2. Continuité : nouveau solde du relevé n = solde précédent du relevé n+1.
+3. Rubriques avec total annoncé : |Σ opérations| = |total annoncé|.
+4. Alertes : opération sans montant, montant sans date, nouveau solde illisible, aucun relevé reconnu.
+
+## Confidentialité
+
+- Aucun appel réseau pour les données (CSP `default-src 'self'`), aucun stockage (ni localStorage ni IndexedDB) : tout disparaît à la fermeture.
+- `.gitignore` exclut `*.pdf` et `*.csv` : aucun relevé réel ne doit entrer dans le dépôt.
+- pdf.js est appelé avec `isEvalSupported: false`.

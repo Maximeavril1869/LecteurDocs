@@ -1,0 +1,6 @@
+# Jamais de documents réels dans le dépôt (données personnelles)
+*.pdf
+*.PDF
+*.csv
+node_modules/
+.DS_Store
