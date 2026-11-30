@@ -85,3 +85,15 @@ Réalisé :
 - Tests : 15 OK (2 nouveaux : relevés dans le désordre, alertes rattachées) ; navigateur (iPhone émulé) avec un PDF synthétique en désordre et en erreur : ordre, numérotation, filtre et toucher vérifiés, aucune erreur.
 - Service worker `lecteurdocs-1.5.0`.
 - À éclaircir : sur l'exemple réel, les 36 contrôles étaient tous OK ; 36 échecs = tous les contrôles, ce qui ressemble plus à un problème de lecture (autre PDF ou lecture sur iPhone) qu'à de vraies erreurs.
+
+## 2026-11-30 — v1.6.0 : sections repliables
+**Demande** : mettre aussi « Relevés » et « Opérations » dans des menus repliables.
+
+Réalisé :
+- « Relevés » et « Opérations » deviennent repliables comme « Contrôles de cohérence » (titres harmonisés) ; dépliées par défaut.
+- L'état replié / déplié de ces deux sections est mémorisé sur l'appareil (`localStorage`, clés `lecteurdocs.replie.*`).
+- Toucher un contrôle déplie « Opérations » avant de filtrer sur le relevé.
+- Explication des 36 échecs signalés par Maxime : son PDF range les relevés par blocs annuels, la plupart à l'envers (34→23, 1→10, 22→11, 46→35) ; la continuité v1.4.0 comparait dans l'ordre du PDF, d'où exactement 36 échecs (33 + 3 jonctions). Corrigé par la v1.5.0 (en attente de confirmation sur son PDF).
+- Idée transmise pour MonCompte (hors de ce dépôt) : rattacher les opérations à un relevé pour faciliter le contrôle.
+- Tests : 15 OK ; navigateur (iPhone émulé) : repli, mémorisation après rechargement, ouverture par toucher d'un contrôle ; aucune erreur.
+- Service worker `lecteurdocs-1.6.0`.

@@ -173,9 +173,19 @@
   $('checks').addEventListener('click', function (e) {
     var li = e.target.closest ? e.target.closest('li[data-st]') : null;
     if (!li) return;
+    $('opsBox').open = true;
     $('fStatement').value = li.getAttribute('data-st');
     renderOps();
     $('fStatement').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  });
+
+  // Sections repliables : l'état replié / déplié de « Relevés » et « Opérations » est mémorisé sur l'appareil.
+  ['statementsBox', 'opsBox'].forEach(function (id) {
+    var k = 'lecteurdocs.replie.' + id;
+    try { if (localStorage.getItem(k) === '1') $(id).open = false; } catch (e) { /* stockage indisponible */ }
+    $(id).addEventListener('toggle', function () {
+      try { localStorage.setItem(k, $(id).open ? '0' : '1'); } catch (e) { /* stockage indisponible */ }
+    });
   });
 
   function filteredOps() {

@@ -43,6 +43,8 @@ select, input[type=search] {
 .banner.ko { background: var(--ko-bg); color: var(--ko); }
 .banner small { display: block; font-weight: 400; color: var(--muted); margin-top: 2px; }
 details.card summary { cursor: pointer; font-weight: 600; min-height: 28px; }
+details.card summary h2 { display: inline; margin: 0; }
+details.card[open] > summary { margin-bottom: 10px; }
 .checks { margin: 10px 0 0; padding: 0; list-style: none; font-size: 13px; }
 .checks li { padding: 4px 0; border-top: 1px solid var(--line); }
 .checks li::before { content: "✓ "; color: var(--ok); font-weight: 700; }

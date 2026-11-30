@@ -32,7 +32,7 @@ js/app.js (affichage) ── js/csv.js (export CSV)
 | `js/parsers/caisse-epargne.js` | Parseur des relevés Caisse d'Epargne. |
 | `js/store.js` | Écritures « traitées » : empreinte stable de chaque écriture, mémorisée dans `localStorage` (clé `lecteurdocs.traitees.v1`). |
 | `js/csv.js` | Exports CSV : format **MonCompte** (par défaut) et format **complet**, tri par date, tiers déduit du libellé. |
-| `js/app.js` | Interface : import, bandeau et liste ordonnée des contrôles, tableau des relevés, opérations filtrables et à cocher, export de la sélection. |
+| `js/app.js` | Interface : import, bandeau et liste ordonnée des contrôles, sections repliables (`<details>` ; état de « Relevés » et « Opérations » mémorisé dans `localStorage`, clés `lecteurdocs.replie.*`), tableau des relevés, opérations filtrables et à cocher, export de la sélection. |
 | `sw.js` | Service worker : cache de tous les fichiers, nettoyé à chaque nouvelle version. |
 | `manifest.json`, `icons/` | Installation sur l'écran d'accueil. |
 | `vendor/pdfjs/` | pdf.js (build « legacy », Apache 2.0) embarqué pour fonctionner hors ligne. |
