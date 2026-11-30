@@ -80,3 +80,4 @@ table.grid { width: 100%; border-collapse: collapse; font-size: 14px; font-varia
 .grid tr.off td:not(.cb) { opacity: .45; }
 .grid tbody tr[data-id] { cursor: pointer; }
 .filters select { max-width: 100%; min-width: 0; }
+[hidden] { display: none !important; }

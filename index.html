@@ -89,11 +89,12 @@
       <label class="field">
         <span>Format</span>
         <select id="expFormat">
-          <option value="moncompte">MonCompte</option>
+          <option value="moncompte2">MonCompte : courant + carte (2 fichiers)</option>
+          <option value="moncompte">MonCompte : 1 seul fichier</option>
           <option value="complet">Complet (toutes les colonnes)</option>
         </select>
       </label>
-      <label class="check"><input type="checkbox" id="expCardDate"> Paiements carte : date d'achat (FACT) au lieu de la date de débit</label>
+      <label class="check" id="expCardDateBox"><input type="checkbox" id="expCardDate"> Paiements carte : date d'achat (FACT) au lieu de la date de débit</label>
       <div class="actions">
         <button type="button" class="btn primary" id="exportCsv">Exporter la sélection</button>
       </div>

@@ -37,4 +37,16 @@ Réalisé :
 - Tests : 11 tests OK, dont une reprise fidèle de la lecture CSV de MonCompte ; essai réel dans MonCompte (navigateur, iPhone émulé) : colonnes reconnues sans réglage, 128 lignes importées, 0 ignorée ; exemple réel toujours 608 opérations, 36 contrôles OK.
 - Service worker `lecteurdocs-1.1.0`.
 
-Question ouverte : dans MonCompte, Maxime suit-il ses paiements CB dans un compte « carte à débit différé » ? Si oui, il ne faut pas importer les lignes CB dans le compte courant (double comptage avec le prélèvement mensuel calculé par MonCompte) mais les exporter à part, avec la date d'achat, vers le compte carte.
+Question posée : dans MonCompte, Maxime suit-il ses paiements CB dans un compte « carte à débit différé » ? Si oui, il ne faut pas importer les lignes CB dans le compte courant (double comptage avec le prélèvement mensuel calculé par MonCompte) mais les exporter à part, avec la date d'achat, vers le compte carte.
+
+## 2026-11-30 — v1.2.0 : export MonCompte en deux fichiers
+**Réponse de Maxime** : ses paiements CB vont dans un compte « carte à débit différé » de MonCompte.
+
+Réalisé :
+- Nouveau format par défaut « MonCompte : courant + carte (2 fichiers) » : achats CB différés à la date d'achat dans `-carte.csv`, le reste dans `-courant.csv` (évite le double comptage avec le prélèvement mensuel calculé par MonCompte).
+- Les formats « 1 seul fichier » et « Complet » restent disponibles.
+- Texte d'aide sous le bouton : nombre de lignes de chaque fichier et compte de destination.
+- Tests : 12 tests OK ; import réel dans MonCompte : courant 129 lignes (+1 à 0,00 ignorée), carte 478 lignes, aucune erreur.
+- Service worker `lecteurdocs-1.2.0`.
+
+Remarque : un remboursement « CB CASTORAMA » (relevé n° 8, rubrique Virements reçus, sans « FACT ») est crédité directement sur le compte courant : il reste dans le fichier courant.

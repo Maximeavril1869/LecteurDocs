@@ -10,6 +10,10 @@
  *   - date JJ/MM/AAAA, montant signé à virgule (négatif = dépense) ;
  *   - MonCompte ignore les lignes à 0,00 et dédoublonne sur date + montant + libellé.
  *
+ * Format « moncompte2 » : le même, en deux fichiers (courant / carte à débit
+ * différé), parce que MonCompte calcule lui-même le prélèvement mensuel de la
+ * carte : importer les achats CB dans le compte courant les compterait deux fois.
+ *
  * Format « complet » : toutes les informations extraites (relevé, rubrique, détails…).
  */
 (function (root) {
@@ -84,7 +88,23 @@
     return format === 'complet' ? toComplet(sorted) : toMonCompte(sorted, opts);
   }
 
-  var api = { build: build, toMonCompte: toMonCompte, toComplet: toComplet, payeeOf: payeeOf, frDate: frDate, opDate: opDate };
+  // Achat par carte à débit différé : rubrique « Paiements différés carte » ou libellé « CB … FACT jjmmaa ».
+  function isDeferredCard(o) {
+    return /diff[ée]r[ée]s? carte/i.test(o.section || '') || !!o.purchaseDate;
+  }
+
+  // Deux fichiers pour MonCompte : compte courant (sans les achats CB différés)
+  // et compte carte (achats CB à leur date d'achat).
+  function buildMonCompteSplit(ops) {
+    var courant = [], carte = [];
+    ops.forEach(function (o) { (isDeferredCard(o) ? carte : courant).push(o); });
+    return {
+      courant: { count: courant.length, text: courant.length ? build('moncompte', courant, { cardDate: 'debit' }) : null },
+      carte: { count: carte.length, text: carte.length ? build('moncompte', carte, { cardDate: 'achat' }) : null }
+    };
+  }
+
+  var api = { build: build, buildMonCompteSplit: buildMonCompteSplit, isDeferredCard: isDeferredCard, toMonCompte: toMonCompte, toComplet: toComplet, payeeOf: payeeOf, frDate: frDate, opDate: opDate };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else { root.LD = root.LD || {}; root.LD.csv = api; }
 })(this);

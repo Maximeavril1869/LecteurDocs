@@ -83,7 +83,12 @@ Format calé sur l'import CSV de l'app MonCompte (dépôt `Maximeavril1869/MonCo
 | Doublons = même date + montant + libellé | libellé de la banque inchangé : réimporter le même fichier n'ajoute rien |
 | Tiers facultatif, mis en majuscules | déduit seulement de `CB … FACT jjmmaa`, `PRLV …`, `VIR SEPA/INST …`, `VIREMENT VERS …`, sinon vide |
 
-Option « date d'achat » : pour les lignes `CB … FACT jjmmaa`, la date exportée devient la date d'achat au lieu de la date de débit du relevé (utile pour un compte « carte à débit différé » dans MonCompte).
+Format par défaut **« MonCompte : courant + carte (2 fichiers) »** (choix de Maxime : ses achats CB vont dans un compte « carte à débit différé » de MonCompte, qui calcule lui-même le prélèvement mensuel sur le compte courant) :
+- `…-moncompte-carte.csv` : achats carte à débit différé (rubrique « Paiements différés carte » ou libellé `CB … FACT jjmmaa`), datés à la **date d'achat** ;
+- `…-moncompte-courant.csv` : tout le reste (prélèvements, virements, frais, retraits DAB, remboursements CB crédités directement…), à la date du relevé.
+Partagés ensemble via la feuille de partage iOS, sinon deux téléchargements.
+
+Option « date d'achat » (format 1 seul fichier) : pour les lignes `CB … FACT jjmmaa`, la date exportée devient la date d'achat au lieu de la date de débit du relevé (utile pour un compte « carte à débit différé » dans MonCompte).
 
 La sélection (cases à cocher) est en mémoire seulement ; tout est coché au chargement. Filtres : relevé, rubrique, sens (débits, crédits, frais, paiements carte), recherche, « cochées seulement ». Les boutons Tout cocher / Tout décocher agissent sur les lignes affichées.
 

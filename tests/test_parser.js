@@ -242,6 +242,24 @@ test('export MonCompte lu sans réglage par l\'import de MonCompte', function ()
   assert.strictEqual(achat.ok.filter(function (x) { return x.amount === -13; })[0].date, '2019-05-19');
 });
 
+test('export MonCompte en 2 fichiers : courant / carte à débit différé', function () {
+  var ops = r.operations.concat([
+    { id: 99, statement: 9, statementDate: '2019-06-30', account: 'X', date: '2019-06-04', purchaseDate: '2019-05-19',
+      label: 'CB TOTAL FACT 190519', details: [], section: 'Paiements différés carte bancaire N° 2103', frais: false, debit: 7622, credit: null },
+    { id: 100, statement: 9, statementDate: '2019-06-30', account: 'X', date: '2019-06-26', purchaseDate: null,
+      label: 'RETRAIT DAB 25-06', details: [], section: 'Retraits carte bancaire N° 2103', frais: false, debit: 10000, credit: null }
+  ]);
+  var sp = csv.buildMonCompteSplit(ops);
+  assert.strictEqual(sp.carte.count, 1);
+  assert.strictEqual(sp.courant.count, ops.length - 1);
+  var carte = monCompteImport(sp.carte.text);
+  assert.deepStrictEqual(carte.ok, [{ date: '2019-05-19', label: 'CB TOTAL FACT 190519', payee: 'TOTAL', amount: -76.22 }]);
+  var courant = monCompteImport(sp.courant.text);
+  assert.ok(courant.ok.every(function (x) { return !/FACT/.test(x.label); }));
+  assert.ok(courant.ok.some(function (x) { return /RETRAIT DAB/.test(x.label); }));
+  assert.strictEqual(csv.buildMonCompteSplit(r.operations).carte.text, null);
+});
+
 test('version identique dans js/version.js et sw.js', function () {
   var v1 = fs.readFileSync(path.join(__dirname, '..', 'js', 'version.js'), 'utf8').match(/APP_VERSION = '([^']+)'/)[1];
   var v2 = fs.readFileSync(path.join(__dirname, '..', 'sw.js'), 'utf8').match(/VERSION = '([^']+)'/)[1];

@@ -190,11 +190,17 @@
     var sum = 0, zero = 0;
     sel.forEach(function (o) { var v = (o.credit || 0) - (o.debit || 0); sum += v; if (!v) zero++; });
     $('exportCsv').textContent = 'Exporter la sélection (' + sel.length + ')';
+    var split = '';
+    if ($('expFormat').value === 'moncompte2' && sel.length) {
+      var nCarte = sel.filter(LD.csv.isDeferredCard).length;
+      split = ' Fichier « courant » : ' + (sel.length - nCarte) + ' ligne(s), à importer dans le compte courant. Fichier « carte » : ' +
+        nCarte + ' achat(s) CB à leur date d’achat, à importer dans le compte carte à débit différé (MonCompte calcule lui-même le prélèvement mensuel).';
+    }
     $('exportCsv').disabled = !sel.length;
     $('expHint').textContent = sel.length
       ? 'Solde des lignes cochées : ' + money.fmt(sum, { sign: true }) + ' €.' +
-        (zero && $('expFormat').value === 'moncompte' ? ' ' + zero + ' ligne(s) à 0,00 seront ignorées par MonCompte.' : '')
-      : 'Coche au moins une ligne.';
+        (zero && $('expFormat').value !== 'complet' ? ' ' + zero + ' ligne(s) à 0,00 seront ignorées par MonCompte.' : '')
+      + split : 'Coche au moins une ligne.';
   }
 
   function setSelected(ops, on) {
@@ -204,7 +210,6 @@
 
   ['fStatement', 'fSection', 'fSens', 'fDetails', 'fOnlySel'].forEach(function (id) { $(id).addEventListener('change', renderOps); });
   $('fText').addEventListener('input', renderOps);
-  $('expFormat').addEventListener('change', function () { updateSelInfo(); });
   $('selAll').addEventListener('click', function () { setSelected(filteredOps(), true); });
   $('selNone').addEventListener('click', function () { setSelected(filteredOps(), false); });
   $('selHead').addEventListener('change', function (e) { setSelected(filteredOps(), e.target.checked); });
@@ -221,27 +226,53 @@
     if ($('fOnlySel').checked && !box.checked) renderOps(); else updateSelInfo();
   });
 
+  function saveFiles(files) {
+    // files : [{ name, text }]
+    var objs = [];
+    try {
+      objs = files.map(function (f) { return new File([f.text], f.name, { type: 'text/csv' }); });
+    } catch (e) { objs = []; }
+    if (objs.length && navigator.canShare && navigator.canShare({ files: objs })) {
+      navigator.share({ files: objs, title: files.map(function (f) { return f.name; }).join(', ') }).catch(function () {});
+      return;
+    }
+    files.forEach(function (f, i) {
+      setTimeout(function () {
+        var url = URL.createObjectURL(new Blob([f.text], { type: 'text/csv;charset=utf-8' }));
+        var a = document.createElement('a');
+        a.href = url; a.download = f.name;
+        document.body.appendChild(a); a.click(); a.remove();
+        setTimeout(function () { URL.revokeObjectURL(url); }, 4000);
+      }, i * 400);
+    });
+  }
+
+  function syncExportOptions() {
+    var two = $('expFormat').value === 'moncompte2';
+    $('expCardDateBox').hidden = two; // en 2 fichiers, la carte est toujours à la date d'achat
+    if (state.result) updateSelInfo();
+  }
+  $('expFormat').addEventListener('change', syncExportOptions);
+
   $('exportCsv').addEventListener('click', function () {
     if (!state.result) return;
     var ops = selectedOps();
     if (!ops.length) return;
     var format = $('expFormat').value;
-    var csv = LD.csv.build(format, ops, { cardDate: $('expCardDate').checked ? 'achat' : 'debit' });
-    var name = (state.fileName || 'releve') + (format === 'moncompte' ? '-moncompte' : '-complet') +
-      (ops.length !== state.result.operations.length ? '-' + ops.length + 'lignes' : '') + '.csv';
-    var blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
-    var file = null;
-    try { file = new File([blob], name, { type: 'text/csv' }); } catch (e) { file = null; }
-    if (file && navigator.canShare && navigator.canShare({ files: [file] })) {
-      navigator.share({ files: [file], title: name }).catch(function () {});
+    var base = (state.fileName || 'releve');
+    if (format === 'moncompte2') {
+      var sp = LD.csv.buildMonCompteSplit(ops);
+      var files = [];
+      if (sp.courant.text) files.push({ name: base + '-moncompte-courant.csv', text: sp.courant.text });
+      if (sp.carte.text) files.push({ name: base + '-moncompte-carte.csv', text: sp.carte.text });
+      saveFiles(files);
       return;
     }
-    var url = URL.createObjectURL(blob);
-    var a = document.createElement('a');
-    a.href = url; a.download = name;
-    document.body.appendChild(a); a.click(); a.remove();
-    setTimeout(function () { URL.revokeObjectURL(url); }, 4000);
+    var csv = LD.csv.build(format, ops, { cardDate: $('expCardDate').checked ? 'achat' : 'debit' });
+    saveFiles([{ name: base + (format === 'moncompte' ? '-moncompte' : '-complet') + '.csv', text: csv }]);
   });
+
+  syncExportOptions();
 
   // Hors ligne
   if ('serviceWorker' in navigator && location.protocol === 'https:') {
