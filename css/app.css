@@ -91,3 +91,8 @@ table.grid { width: 100%; border-collapse: collapse; font-size: 14px; font-varia
 }
 .grid .show-sm { display: none; }
 @media (max-width: 600px) { .grid .show-sm { display: table-cell; } }
+.grid th.sort { cursor: pointer; -webkit-user-select: none; user-select: none; }
+.grid th.sort::after { content: " ↕"; opacity: .35; font-size: 11px; }
+.grid th.sort.asc::after { content: " ▲"; opacity: 1; color: var(--accent); }
+.grid th.sort.desc::after { content: " ▼"; opacity: 1; color: var(--accent); }
+.grid th.sort.asc, .grid th.sort.desc { color: var(--text); }

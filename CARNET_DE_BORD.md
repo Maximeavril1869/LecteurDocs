@@ -62,3 +62,14 @@ Réalisé :
 - iPhone : Débit et Crédit fusionnés en une colonne « Montant » signée pour que le tableau tienne en largeur (iPad inchangé).
 - Tests : 13 tests OK ; navigateur (iPhone émulé) : marquage, masquage, persistance après rechargement de l'app et du PDF, démarquage, effacement ; aucune erreur.
 - Service worker `lecteurdocs-1.3.0` (ajout de `js/store.js`).
+
+## 2026-11-30 — v1.4.0 : tri des colonnes
+**Demande** : pouvoir trier les colonnes du tableau des écritures.
+
+Réalisé :
+- En-têtes Date, Libellé, Débit, Crédit, Montant (iPhone) et Fait triables : croissant ▲, décroissant ▼, puis ordre du relevé ; bouton « Ordre du relevé ».
+- Compatible avec les filtres, la sélection d'export et la colonne « Fait » (tri appliqué après filtrage, sans effet sur les cases).
+- Pendant un tri : plus d'intertitres de rubrique, étiquette « relevé n » et date avec l'année sur chaque ligne.
+- Export inchangé : toujours dans l'ordre chronologique.
+- Vérifié dans le navigateur (iPhone émulé et iPad 834 px) : tri croissant / décroissant / retour, tri sur « Fait » avec filtre « Frais », tableau sans débordement ; 13 tests OK ; aucune erreur.
+- Service worker `lecteurdocs-1.4.0`.

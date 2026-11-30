@@ -6,7 +6,7 @@
   var money = LD.money;
   var $ = function (id) { return document.getElementById(id); };
 
-  var state = { result: null, fileName: '', selected: {}, done: LD.store.load() };
+  var state = { result: null, fileName: '', selected: {}, done: LD.store.load(), sort: { col: '', dir: 0 } };
 
   $('version').textContent = 'v' + APP_VERSION;
   $('version2').textContent = APP_VERSION;
@@ -157,15 +157,64 @@
     return state.result.operations.filter(function (o) { return state.selected[o.id]; });
   }
 
+  // Tri par colonne : 1er toucher croissant, 2e décroissant, 3e ordre du relevé.
+  // Les montants absents (débit vide, crédit vide) sont toujours en fin de liste.
+  var collator = (window.Intl && Intl.Collator) ? new Intl.Collator('fr', { sensitivity: 'base', numeric: true }) : null;
+  var SORT_VALUE = {
+    date: function (o) { return o.date; },
+    label: function (o) { return o.label; },
+    debit: function (o) { return o.debit; },
+    credit: function (o) { return o.credit; },
+    amount: function (o) { return (o.credit || 0) - (o.debit || 0); },
+    done: function (o) { return state.done[o.key] ? 1 : 0; }
+  };
+  function sortOps(ops) {
+    var c = state.sort.col, dir = state.sort.dir;
+    if (!c || !dir) return ops;
+    var get = SORT_VALUE[c];
+    return ops.slice().sort(function (a, b) {
+      var va = get(a), vb = get(b);
+      if (va === null && vb === null) return a.id - b.id;
+      if (va === null) return 1;
+      if (vb === null) return -1;
+      var r = typeof va === 'string' ? (collator ? collator.compare(va, vb) : (va < vb ? -1 : va > vb ? 1 : 0)) : va - vb;
+      return r * dir || a.id - b.id;
+    });
+  }
+  function updateSortHeads() {
+    var ths = document.querySelectorAll('#ops th.sort');
+    for (var i = 0; i < ths.length; i++) {
+      var on = ths[i].getAttribute('data-sort') === state.sort.col && state.sort.dir;
+      ths[i].setAttribute('aria-sort', on ? (state.sort.dir > 0 ? 'ascending' : 'descending') : 'none');
+      ths[i].classList.toggle('asc', !!on && state.sort.dir > 0);
+      ths[i].classList.toggle('desc', !!on && state.sort.dir < 0);
+    }
+    $('sortReset').hidden = !state.sort.dir;
+  }
+  $('ops').tHead.addEventListener('click', function (e) {
+    var th = e.target.closest ? e.target.closest('th.sort') : null;
+    if (!th || e.target.tagName === 'INPUT') return;
+    var col = th.getAttribute('data-sort');
+    if (state.sort.col !== col) state.sort = { col: col, dir: 1 };
+    else state.sort.dir = state.sort.dir === 1 ? -1 : (state.sort.dir === -1 ? 0 : 1);
+    if (state.result) renderOps();
+  });
+  $('sortReset').addEventListener('click', function () {
+    state.sort = { col: '', dir: 0 };
+    renderOps();
+  });
+
   function renderOps() {
-    var ops = filteredOps();
+    var ops = sortOps(filteredOps());
+    var grouped = !state.sort.dir;
+    updateSortHeads();
     var showDet = $('fDetails').checked;
     var html = [];
     var lastKey = '';
     var deb = 0, cre = 0;
     ops.forEach(function (o) {
       var key = o.statement + '|' + o.section;
-      if (key !== lastKey) {
+      if (grouped && key !== lastKey) {
         html.push('<tr class="sec"><td colspan="7">Relevé n° ' + esc(o.statement) + (o.section ? ' · ' + esc(o.section) : '') + '</td></tr>');
         lastKey = key;
       }
@@ -173,7 +222,8 @@
       var done = !!state.done[o.key];
       deb += o.debit || 0; cre += o.credit || 0;
       html.push('<tr data-id="' + o.id + '" class="' + (on ? '' : 'off') + (done ? ' done' : '') + '"><td class="cb"><input type="checkbox" data-id="' + o.id + '"' + (on ? ' checked' : '') +
-        ' aria-label="Exporter cette ligne"></td><td class="date">' + esc(frDate(o.date).slice(0, 5)) + '</td><td class="lbl">' + esc(o.label) +
+        ' aria-label="Exporter cette ligne"></td><td class="date">' + esc(grouped ? frDate(o.date).slice(0, 5) : frDate(o.date).slice(0, 6) + frDate(o.date).slice(8)) + '</td><td class="lbl">' + esc(o.label) +
+        (grouped ? '' : '<span class="tag">relevé ' + esc(o.statement) + '</span>') +
         (o.frais ? '<span class="tag">frais</span>' : '') +
         (showDet && o.details.length ? '<span class="det">' + esc(o.details.join(' · ')) + '</span>' : '') + '</td>' +
         '<td class="num deb hide-sm">' + esc(money.fmt(o.debit)) + '</td><td class="num cre hide-sm">' + esc(money.fmt(o.credit)) + '</td>' +

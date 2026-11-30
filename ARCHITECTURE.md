@@ -93,6 +93,14 @@ Option « date d'achat » (format 1 seul fichier) : pour les lignes `CB … FACT
 
 La sélection (cases à cocher) est en mémoire seulement ; tout est coché au chargement. Filtres : relevé, rubrique, sens (débits, crédits, frais, paiements carte), recherche, « cochées seulement ». Les boutons Tout cocher / Tout décocher agissent sur les lignes affichées.
 
+## Tri des colonnes
+
+- Toucher un en-tête triable (Date, Libellé, Débit, Crédit, Montant sur iPhone, Fait) : 1er toucher **croissant ▲**, 2e **décroissant ▼**, 3e retour à l'**ordre du relevé** (bouton « Ordre du relevé » aussi). Indicateur ↕ / ▲ / ▼ dans l'en-tête, `aria-sort` renseigné.
+- Le tri s'applique après les filtres (`sortOps(filteredOps())`) et ne touche ni la sélection d'export ni les marques « Fait ». Tri stable : à égalité, ordre du relevé.
+- Libellés comparés à la française (`Intl.Collator('fr')`, sans tenir compte des accents ni de la casse). Débit / Crédit : les lignes sans montant dans la colonne triée vont toujours à la fin. Montant = crédit − débit.
+- Pendant un tri, les intertitres « Relevé n° · rubrique » disparaissent ; chaque ligne affiche son relevé en étiquette et sa date avec l'année (JJ/MM/AA).
+- Le tri n'est pas mémorisé et ne change pas l'ordre des fichiers exportés (toujours chronologique).
+
 ## Écritures « traitées »
 
 - Colonne « Fait » à droite du tableau, distincte de la case d'export à gauche. Une écriture traitée est barrée, **masquée** par défaut (filtre « Afficher les traitées ») et **retirée de la sélection d'export** ; la décocher la remet dans la sélection.

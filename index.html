@@ -76,11 +76,12 @@
         <button type="button" class="btn small" id="selNone">Tout décocher</button>
         <button type="button" class="btn small" id="markDone">Marquer les cochées comme traitées</button>
         <button type="button" class="btn small" id="clearDone" hidden>Effacer les marques</button>
+        <button type="button" class="btn small" id="sortReset" hidden>Ordre du relevé</button>
         <span class="hint" id="count"></span>
       </div>
       <div class="scroll">
         <table class="grid ops" id="ops">
-          <thead><tr><th class="cb"><input type="checkbox" id="selHead" aria-label="Cocher les lignes affichées"></th><th>Date</th><th>Libellé</th><th class="num hide-sm">Débit</th><th class="num hide-sm">Crédit</th><th class="num show-sm">Montant</th><th class="cb tr" title="Écriture traitée (mémorisé sur cet appareil)">Fait</th></tr></thead>
+          <thead><tr><th class="cb"><input type="checkbox" id="selHead" aria-label="Cocher les lignes affichées"></th><th class="sort" data-sort="date">Date</th><th class="sort" data-sort="label">Libellé</th><th class="num hide-sm sort" data-sort="debit">Débit</th><th class="num hide-sm sort" data-sort="credit">Crédit</th><th class="num show-sm sort" data-sort="amount">Montant</th><th class="cb tr sort" data-sort="done" title="Écriture traitée (mémorisé sur cet appareil)">Fait</th></tr></thead>
           <tbody></tbody>
           <tfoot></tfoot>
         </table>
