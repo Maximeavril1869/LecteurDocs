@@ -1,2 +1,2 @@
 /* Version de l'app : à incrémenter à chaque mise à jour, avec VERSION dans sw.js. */
-var APP_VERSION = '1.7.0';
+var APP_VERSION = '1.8.0';

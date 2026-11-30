@@ -188,7 +188,7 @@
     });
   });
 
-  function filteredOps() {
+  function filteredOps(ignoreDone) {
     var r = state.result;
     var n = $('fStatement').value;
     var sec = $('fSection').value;
@@ -204,7 +204,7 @@
       if (sens === 'frais' && !o.frais) return false;
       if (sens === 'carte' && !/^CB /.test(o.label)) return false;
       if (onlySel && !state.selected[o.id]) return false;
-      if (!showDone && state.done[o.key]) return false;
+      if (!showDone && !ignoreDone && state.done[o.key]) return false;
       if (q) {
         var hay = (o.label + ' ' + o.details.join(' ') + ' ' + o.section).toLowerCase();
         if (hay.indexOf(q) < 0) return false;
@@ -313,6 +313,8 @@
       (nDone ? ' · ' + nDone + ' traitée(s)' + ($('fShowDone').checked ? '' : ' masquée(s)') : '');
     $('markDone').disabled = !sel.length;
     $('clearDone').hidden = !nDone;
+    $('doneAll').disabled = !ops.some(function (o) { return !state.done[o.key]; });
+    $('doneNone').disabled = !filteredOps(true).some(function (o) { return state.done[o.key]; });
     var sum = 0, zero = 0;
     sel.forEach(function (o) { var v = (o.credit || 0) - (o.debit || 0); sum += v; if (!v) zero++; });
     $('exportCsv').textContent = 'Exporter la sélection (' + sel.length + ')';
@@ -357,6 +359,16 @@
   $('markDone').addEventListener('click', function () {
     var sel = selectedOps();
     if (sel.length) setDone(sel, true);
+  });
+  // Colonne « Fait » : tout marquer / tout démarquer, sur les lignes des filtres en cours
+  // (pour démarquer, y compris les traitées masquées).
+  $('doneAll').addEventListener('click', function () {
+    var ops = filteredOps().filter(function (o) { return !state.done[o.key]; });
+    if (ops.length) setDone(ops, true);
+  });
+  $('doneNone').addEventListener('click', function () {
+    var ops = filteredOps(true).filter(function (o) { return state.done[o.key]; });
+    if (ops.length) setDone(ops, false);
   });
   $('clearDone').addEventListener('click', function () {
     if (!window.confirm('Effacer toutes les marques « traitée » mémorisées sur cet appareil ?')) return;

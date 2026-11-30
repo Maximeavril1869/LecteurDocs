@@ -107,3 +107,14 @@ Réalisé :
 - Texte d'aide sous le bouton d'export.
 - 16 tests OK (1 nouveau : fichier relevés ; en-tête à 5 colonnes toujours lu sans réglage par l'import MonCompte).
 - Service worker `lecteurdocs-1.7.0`.
+
+## 2026-11-30 — v1.8.0 : tout marquer / tout démarquer « Fait »
+**Demande** : tout cocher et tout décocher pour la colonne « Fait ».
+
+Réalisé :
+- Boutons « Tout marquer « Fait » » et « Tout démarquer « Fait » » au-dessus du tableau des opérations.
+- Ils agissent sur les lignes des filtres en cours (relevé, rubrique, sens, recherche, cochées seulement). « Tout démarquer » touche aussi les traitées masquées, sinon il ne servirait à rien quand « Afficher les traitées » est décoché.
+- Marquer garde la date de marquage déjà enregistrée ; une écriture démarquée revient dans la sélection d'export (même règle que la case de ligne).
+- Boutons grisés quand il n'y a rien à faire.
+- Tests : 16 OK ; navigateur (iPhone émulé) : marquer / démarquer filtré par relevé, avec traitées masquées ; aucune erreur.
+- Service worker `lecteurdocs-1.8.0`.
