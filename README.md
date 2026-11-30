@@ -1,6 +1,6 @@
 # LecteurDocs
 
-App web (PWA) pour iPhone / iPad qui extrait les données de documents PDF, **entièrement dans le navigateur** : aucun fichier n'est envoyé sur Internet ni conservé.
+App web (PWA) pour iPhone / iPad qui extrait les données de documents PDF, **entièrement dans le navigateur** : aucun fichier n'est envoyé sur Internet. Seules les marques « traitée » sont mémorisées sur l'appareil, sous forme d'empreintes.
 
 Version actuelle : voir `js/version.js` (affichée dans l'en-tête de l'app).
 
@@ -8,6 +8,7 @@ Version actuelle : voir `js/version.js` (affichée dans l'en-tête de l'app).
 - Relevés de compte **Caisse d'Epargne** (Auvergne et Limousin), PDF texte (non scanné).
 - Un PDF peut contenir plusieurs relevés mensuels.
 - Affiche les relevés (solde précédent, crédits, débits, nouveau solde) et toutes les opérations (date, libellé, détails, rubrique, débit, crédit).
+- Export de la sélection au format MonCompte (2 fichiers : courant + carte à débit différé), colonne « Fait » pour masquer les écritures traitées.
 - Contrôle de cohérence : solde précédent + crédits − débits = nouveau solde, continuité d'un relevé à l'autre, totaux de rubriques annoncés (frais, carte à débit différé).
 - Export CSV (séparateur « ; », virgule décimale, compatible Numbers / Excel).
 
