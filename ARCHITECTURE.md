@@ -31,7 +31,7 @@ js/app.js (affichage) ── js/csv.js (export CSV)
 | `js/parsers/index.js` | Registre des parseurs (`list`, `pick`). |
 | `js/parsers/caisse-epargne.js` | Parseur des relevés Caisse d'Epargne. |
 | `js/store.js` | Écritures « traitées » : empreinte stable de chaque écriture, mémorisée dans `localStorage` (clé `lecteurdocs.traitees.v1`). |
-| `js/csv.js` | Exports CSV : format **MonCompte** (par défaut) et format **complet**, tri par date, tiers déduit du libellé. |
+| `js/csv.js` | Exports CSV : format **MonCompte** (par défaut) et format **complet**, colonnes décrites dans `COLUMNS` (choix des colonnes), tri par date, tiers déduit du libellé. |
 | `js/app.js` | Interface : import, bandeau et liste ordonnée des contrôles, boutons « Tout marquer / démarquer Fait » sur les lignes filtrées, sections repliables (`<details>` ; état de « Relevés » et « Opérations » mémorisé dans `localStorage`, clés `lecteurdocs.replie.*`), tableau des relevés, opérations filtrables et à cocher, export de la sélection. |
 | `sw.js` | Service worker : cache de tous les fichiers, nettoyé à chaque nouvelle version. |
 | `manifest.json`, `icons/` | Installation sur l'écran d'accueil. |
@@ -100,6 +100,15 @@ Option « date d'achat » (format 1 seul fichier) : pour les lignes `CB … FACT
 
 La sélection (cases à cocher) est en mémoire seulement ; tout est coché au chargement. Filtres : relevé, rubrique, sens (débits, crédits, frais, paiements carte), recherche, « cochées seulement ». Les boutons Tout cocher / Tout décocher agissent sur les lignes affichées.
 
+## Choix des colonnes exportées (v1.9.0)
+
+- Bloc repliable « Colonnes exportées » dans la carte Exporter : une case par colonne, tout coché par défaut, boutons « Tout cocher » et « Le minimum ».
+- Deux listes distinctes : **MonCompte** (`Date;Libellé;Tiers;Montant;Relevé`, commune aux formats 1 et 2 fichiers) et **Complet** (13 colonnes). La liste affichée suit le format choisi.
+- MonCompte : **Date et Montant obligatoires** (cases grisées), sinon l'import MonCompte rejette les lignes. Sans Libellé, MonCompte met le tiers ou « Sans libellé ». Complet : au moins une colonne.
+- Ordre des colonnes toujours celui de `csv.COLUMNS`. Le fichier `…-moncompte-releves.csv` n'est pas concerné (toujours ses 6 colonnes).
+- Code : `csv.COLUMNS` (id, titre, `get(o, opts)`, `required`), `csv.pickColumns(kind, ids)` ; `build(format, ops, { columns })` et `buildMonCompteSplit(ops, columns)`. Sans `columns`, sortie identique à la v1.8.0.
+- Mémorisation : `localStorage`, clé `lecteurdocs.colonnes.v1` = `{ moncompte: [ids], complet: [ids] }` ; absent = toutes les colonnes.
+
 ## Tri des colonnes
 
 - Toucher un en-tête triable (Date, Libellé, Débit, Crédit, Montant sur iPhone, Fait) : 1er toucher **croissant ▲**, 2e **décroissant ▼**, 3e retour à l'**ordre du relevé** (bouton « Ordre du relevé » aussi). Indicateur ↕ / ▲ / ▼ dans l'en-tête, `aria-sort` renseigné.
@@ -118,6 +127,6 @@ La sélection (cases à cocher) est en mémoire seulement ; tout est coché au c
 
 ## Confidentialité
 
-- Aucun appel réseau pour les données (CSP `default-src 'self'`). Seul stockage : les empreintes des écritures traitées dans `localStorage` (cf. ci-dessus) ; le PDF et les écritures disparaissent à la fermeture.
+- Aucun appel réseau pour les données (CSP `default-src 'self'`). Seul stockage : les empreintes des écritures traitées dans `localStorage` (cf. ci-dessus), plus les préférences d'affichage (sections repliées, colonnes exportées) ; le PDF et les écritures disparaissent à la fermeture.
 - `.gitignore` exclut `*.pdf` et `*.csv` : aucun relevé réel ne doit entrer dans le dépôt.
 - pdf.js est appelé avec `isEvalSupported: false`.

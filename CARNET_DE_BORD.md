@@ -118,3 +118,13 @@ Réalisé :
 - Boutons grisés quand il n'y a rien à faire.
 - Tests : 16 OK ; navigateur (iPhone émulé) : marquer / démarquer filtré par relevé, avec traitées masquées ; aucune erreur.
 - Service worker `lecteurdocs-1.8.0`.
+
+## 2026-12-02 — v1.9.0 : choix des colonnes exportées
+**Demande** : choisir les colonnes à exporter.
+
+Réalisé :
+- Bloc « Colonnes exportées » dans Exporter : cases à cocher, tout coché par défaut, « Tout cocher » / « Le minimum », choix mémorisé sur l'appareil (`lecteurdocs.colonnes.v1`), une liste pour MonCompte et une pour Complet.
+- Écart choisi : en format MonCompte, Date et Montant restent toujours exportés (indispensables à l'import MonCompte). Le fichier « relevés » garde ses 6 colonnes.
+- `csv.js` : colonnes décrites dans `COLUMNS`, option `columns` ; sans choix, fichiers identiques à la v1.8.0.
+- Tests : 17 OK (1 nouveau : choix des colonnes, import MonCompte toujours accepté) ; navigateur (iPhone émulé) : cases, changement de format, mémorisation après rechargement ; aucune erreur.
+- Service worker `lecteurdocs-1.9.0`.

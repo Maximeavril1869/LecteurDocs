@@ -311,6 +311,25 @@ test('empreinte stable des écritures (marque « traitée »)', function () {
   assert.ok(dup[0].key.indexOf('CAFE') < 0);
 });
 
+test('choix des colonnes exportées', function () {
+  // Complet : seulement Date, Libellé, Montant (ordre fixe, quel que soit l'ordre demandé)
+  var out = csv.build('complet', r.operations, { columns: ['amount', 'label', 'date'] });
+  var lines = out.replace(/^\ufeff/, '').trim().split('\r\n');
+  assert.strictEqual(lines[0], 'Date;Libellé;Montant');
+  assert.strictEqual(lines[1], '04/04/2019;PRLV SFR;-37,00');
+  // MonCompte : Date et Montant restent obligatoires, import toujours accepté
+  var mc = csv.build('moncompte', r.operations, { columns: ['label'] });
+  assert.ok(/^\ufeffDate;Libellé;Montant\r\n/.test(mc), mc.slice(0, 40));
+  var imp = monCompteImport(mc);
+  assert.strictEqual(imp.ok.length, r.operations.filter(function (o) { return (o.credit || 0) - (o.debit || 0); }).length);
+  // Liste vide (complet) : toutes les colonnes plutôt qu'un fichier vide
+  assert.strictEqual(csv.pickColumns('complet', []).length, csv.HEADER.length);
+  // Sans choix : comme avant
+  assert.strictEqual(csv.build('moncompte', r.operations), csv.build('moncompte', r.operations, { columns: ['date', 'label', 'payee', 'amount', 'statement'] }));
+  var sp = csv.buildMonCompteSplit(r.operations, ['date', 'amount']);
+  assert.ok(/^\ufeffDate;Montant\r\n/.test(sp.courant.text));
+});
+
 test('version identique dans js/version.js et sw.js', function () {
   var v1 = fs.readFileSync(path.join(__dirname, '..', 'js', 'version.js'), 'utf8').match(/APP_VERSION = '([^']+)'/)[1];
   var v2 = fs.readFileSync(path.join(__dirname, '..', 'sw.js'), 'utf8').match(/VERSION = '([^']+)'/)[1];

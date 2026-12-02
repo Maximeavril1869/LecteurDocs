@@ -22,6 +22,9 @@
  * « Relevé;Compte;Du;Au;Solde précédent;Nouveau solde ».
  *
  * Format « complet » : toutes les informations extraites (relevé, rubrique, détails…).
+ *
+ * Depuis v1.9.0 : l'utilisateur choisit les colonnes exportées (opts.columns, voir COLUMNS).
+ * Le fichier « relevés » garde toujours ses 6 colonnes.
  */
 (function (root) {
   'use strict';
@@ -60,15 +63,58 @@
   // Référence lisible d'un relevé : « n° 2 du 30/04/2019 ».
   function stmtRef(number, endDate) { return 'n° ' + number + ' du ' + frDate(endDate); }
 
-  function toMonCompte(ops, opts) {
-    var out = ['Date;Libellé;Tiers;Montant;Relevé'];
+  /*
+   * Colonnes exportables (depuis v1.9.0, choix des colonnes) : id, titre, valeur.
+   * required = colonne indispensable à l'import MonCompte (Date, Montant) : toujours exportée.
+   * opts.columns (facultatif) = liste des id à garder ; absent = toutes les colonnes.
+   * L'ordre des colonnes reste celui ci-dessous, quel que soit l'ordre de opts.columns.
+   */
+  var COLUMNS = {
+    moncompte: [
+      { id: 'date', title: 'Date', required: true, get: function (o, opts) { return frDate(opDate(o, opts)); } },
+      { id: 'label', title: 'Libellé', get: function (o) { return o.label; } },
+      { id: 'payee', title: 'Tiers', get: function (o) { return payeeOf(o.label).toUpperCase(); } },
+      { id: 'amount', title: 'Montant', required: true, get: function (o) { return money.fmt(signed(o), { plain: true }); } },
+      { id: 'statement', title: 'Relevé', get: function (o) { return o.statementDate ? stmtRef(o.statement, o.statementDate) : ''; } }
+    ],
+    complet: [
+      { id: 'stNum', title: 'Relevé n°', get: function (o) { return o.statement; } },
+      { id: 'stDate', title: 'Arrêté au', get: function (o) { return frDate(o.statementDate); } },
+      { id: 'account', title: 'Compte', get: function (o) { return o.account; } },
+      { id: 'date', title: 'Date', get: function (o) { return frDate(o.date); } },
+      { id: 'purchase', title: 'Date d\'achat', get: function (o) { return frDate(o.purchaseDate); } },
+      { id: 'label', title: 'Libellé', get: function (o) { return o.label; } },
+      { id: 'payee', title: 'Tiers', get: function (o) { return payeeOf(o.label).toUpperCase(); } },
+      { id: 'details', title: 'Détails', get: function (o) { return (o.details || []).join(' | '); } },
+      { id: 'section', title: 'Rubrique', get: function (o) { return o.section; } },
+      { id: 'frais', title: 'Frais', get: function (o) { return o.frais ? 'oui' : ''; } },
+      { id: 'debit', title: 'Débit', get: function (o) { return o.debit === null ? '' : money.fmt(o.debit, { plain: true }); } },
+      { id: 'credit', title: 'Crédit', get: function (o) { return o.credit === null ? '' : money.fmt(o.credit, { plain: true }); } },
+      { id: 'amount', title: 'Montant', get: function (o) { return money.fmt(signed(o), { plain: true }); } }
+    ]
+  };
+
+  // Colonnes retenues pour un format ('moncompte' ou 'complet') ; jamais vide.
+  function pickColumns(kind, ids) {
+    var all = COLUMNS[kind];
+    if (!ids) return all;
+    var want = {};
+    ids.forEach(function (id) { want[id] = true; });
+    var cols = all.filter(function (c) { return c.required || want[c.id]; });
+    return cols.length ? cols : all;
+  }
+
+  function toTable(kind, ops, opts) {
+    var cols = pickColumns(kind, opts && opts.columns);
+    var out = [cols.map(function (c) { return cell(c.title); }).join(';')];
     for (var i = 0; i < ops.length; i++) {
       var o = ops[i];
-      out.push([frDate(opDate(o, opts)), o.label, payeeOf(o.label).toUpperCase(), money.fmt(signed(o), { plain: true }),
-        o.statementDate ? stmtRef(o.statement, o.statementDate) : ''].map(cell).join(';'));
+      out.push(cols.map(function (c) { return cell(c.get(o, opts)); }).join(';'));
     }
-    return '﻿' + out.join('\r\n') + '\r\n';
+    return '\ufeff' + out.join('\r\n') + '\r\n';
   }
+
+  function toMonCompte(ops, opts) { return toTable('moncompte', ops, opts); }
 
   // Relevés concernés par les opérations données (même numéro, même date d'arrêté, même compte),
   // dans l'ordre des relevés ; null s'il n'y en a aucun.
@@ -88,22 +134,9 @@
     return n ? '﻿' + out.join('\r\n') + '\r\n' : null;
   }
 
-  var HEADER = ['Relevé n°', 'Arrêté au', 'Compte', 'Date', 'Date d\'achat', 'Libellé', 'Tiers', 'Détails', 'Rubrique', 'Frais', 'Débit', 'Crédit', 'Montant'];
+  var HEADER = COLUMNS.complet.map(function (c) { return c.title; });
 
-  function toComplet(ops) {
-    var out = [HEADER.join(';')];
-    for (var i = 0; i < ops.length; i++) {
-      var o = ops[i];
-      out.push([
-        o.statement, frDate(o.statementDate), o.account, frDate(o.date), frDate(o.purchaseDate), o.label,
-        payeeOf(o.label).toUpperCase(), o.details.join(' | '), o.section, o.frais ? 'oui' : '',
-        o.debit === null ? '' : money.fmt(o.debit, { plain: true }),
-        o.credit === null ? '' : money.fmt(o.credit, { plain: true }),
-        money.fmt(signed(o), { plain: true })
-      ].map(cell).join(';'));
-    }
-    return '﻿' + out.join('\r\n') + '\r\n';
-  }
+  function toComplet(ops, opts) { return toTable('complet', ops, opts); }
 
   // Tri chronologique stable (le relevé range par rubrique, pas par date).
   function sortByDate(ops, opts) {
@@ -114,7 +147,7 @@
 
   function build(format, ops, opts) {
     var sorted = sortByDate(ops, opts);
-    return format === 'complet' ? toComplet(sorted) : toMonCompte(sorted, opts);
+    return format === 'complet' ? toComplet(sorted, opts) : toMonCompte(sorted, opts);
   }
 
   // Achat par carte à débit différé : rubrique « Paiements différés carte » ou libellé « CB … FACT jjmmaa ».
@@ -124,16 +157,16 @@
 
   // Deux fichiers pour MonCompte : compte courant (sans les achats CB différés)
   // et compte carte (achats CB à leur date d'achat).
-  function buildMonCompteSplit(ops) {
+  function buildMonCompteSplit(ops, columns) {
     var courant = [], carte = [];
     ops.forEach(function (o) { (isDeferredCard(o) ? carte : courant).push(o); });
     return {
-      courant: { count: courant.length, text: courant.length ? build('moncompte', courant, { cardDate: 'debit' }) : null },
-      carte: { count: carte.length, text: carte.length ? build('moncompte', carte, { cardDate: 'achat' }) : null }
+      courant: { count: courant.length, text: courant.length ? build('moncompte', courant, { cardDate: 'debit', columns: columns }) : null },
+      carte: { count: carte.length, text: carte.length ? build('moncompte', carte, { cardDate: 'achat', columns: columns }) : null }
     };
   }
 
-  var api = { build: build, toReleves: toReleves, stmtRef: stmtRef, buildMonCompteSplit: buildMonCompteSplit, isDeferredCard: isDeferredCard, toMonCompte: toMonCompte, toComplet: toComplet, payeeOf: payeeOf, frDate: frDate, opDate: opDate };
+  var api = { COLUMNS: COLUMNS, pickColumns: pickColumns, HEADER: HEADER, build: build, toReleves: toReleves, stmtRef: stmtRef, buildMonCompteSplit: buildMonCompteSplit, isDeferredCard: isDeferredCard, toMonCompte: toMonCompte, toComplet: toComplet, payeeOf: payeeOf, frDate: frDate, opDate: opDate };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else { root.LD = root.LD || {}; root.LD.csv = api; }
 })(this);

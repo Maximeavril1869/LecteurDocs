@@ -102,6 +102,15 @@
           <option value="complet">Complet (toutes les colonnes)</option>
         </select>
       </label>
+      <details class="cols" id="expColsBox">
+        <summary>Colonnes exportées <span id="expColsCount"></span></summary>
+        <div class="cols-list" id="expCols"></div>
+        <div class="actions">
+          <button type="button" class="btn small" id="expColsAll">Tout cocher</button>
+          <button type="button" class="btn small" id="expColsMin">Le minimum</button>
+        </div>
+        <p class="hint" id="expColsHint"></p>
+      </details>
       <label class="check" id="expCardDateBox"><input type="checkbox" id="expCardDate"> Paiements carte : date d'achat (FACT) au lieu de la date de débit</label>
       <div class="actions">
         <button type="button" class="btn primary" id="exportCsv">Exporter la sélection</button>

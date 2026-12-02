@@ -416,7 +416,53 @@
     });
   }
 
+  // Choix des colonnes exportées (v1.9.0) : une liste par sorte de format
+  // (« moncompte » pour les deux formats MonCompte, « complet »), mémorisée sur l'appareil.
+  var COLS_KEY = 'lecteurdocs.colonnes.v1';
+  var colPrefs = (function () {
+    try { var o = JSON.parse(localStorage.getItem(COLS_KEY) || '{}'); return o && typeof o === 'object' ? o : {}; } catch (e) { return {}; }
+  })();
+  function colKind() { return $('expFormat').value === 'complet' ? 'complet' : 'moncompte'; }
+  function chosenColumns() { return LD.csv.pickColumns(colKind(), colPrefs[colKind()]).map(function (c) { return c.id; }); }
+  function saveColPrefs() { try { localStorage.setItem(COLS_KEY, JSON.stringify(colPrefs)); } catch (e) { /* pas mémorisé */ } }
+
+  function renderColumns() {
+    var kind = colKind(), all = LD.csv.COLUMNS[kind], on = {};
+    chosenColumns().forEach(function (id) { on[id] = true; });
+    $('expCols').innerHTML = all.map(function (c) {
+      return '<label class="check"><input type="checkbox" data-col="' + esc(c.id) + '"' + (on[c.id] ? ' checked' : '') +
+        (c.required ? ' disabled' : '') + '> ' + esc(c.title) + (c.required ? ' <small>(obligatoire)</small>' : '') + '</label>';
+    }).join('');
+    var n = chosenColumns().length;
+    $('expColsCount').textContent = '(' + n + ' sur ' + all.length + ')';
+    $('expColsHint').textContent = kind === 'complet'
+      ? 'Garde au moins une colonne. Le fichier « relevés » n’est pas concerné.'
+      : 'Date et Montant sont indispensables à l’import MonCompte. Sans « Relevé », MonCompte ne rattache pas les lignes aux relevés. Le fichier « relevés » garde toujours ses colonnes.';
+  }
+
+  $('expCols').addEventListener('change', function (e) {
+    var kind = colKind(), ids = [];
+    Array.prototype.forEach.call($('expCols').querySelectorAll('input[data-col]'), function (b) { if (b.checked) ids.push(b.getAttribute('data-col')); });
+    if (!LD.csv.COLUMNS[kind].some(function (c) { return c.required; }) && !ids.length) {
+      e.target.checked = true; // au moins une colonne
+      return;
+    }
+    colPrefs[kind] = ids;
+    saveColPrefs();
+    renderColumns();
+  });
+  $('expColsAll').addEventListener('click', function () {
+    delete colPrefs[colKind()]; saveColPrefs(); renderColumns();
+  });
+  $('expColsMin').addEventListener('click', function () {
+    // MonCompte : Date + Montant ; Complet : Date, Libellé, Montant
+    var kind = colKind();
+    colPrefs[kind] = kind === 'complet' ? ['date', 'label', 'amount'] : ['date', 'amount'];
+    saveColPrefs(); renderColumns();
+  });
+
   function syncExportOptions() {
+    renderColumns();
     var two = $('expFormat').value === 'moncompte2';
     $('expCardDateBox').hidden = two; // en 2 fichiers, la carte est toujours à la date d'achat
     if (state.result) updateSelInfo();
@@ -431,11 +477,11 @@
     var base = (state.fileName || 'releve');
     var files = [];
     if (format === 'moncompte2') {
-      var sp = LD.csv.buildMonCompteSplit(ops);
+      var sp = LD.csv.buildMonCompteSplit(ops, chosenColumns());
       if (sp.courant.text) files.push({ name: base + '-moncompte-courant.csv', text: sp.courant.text });
       if (sp.carte.text) files.push({ name: base + '-moncompte-carte.csv', text: sp.carte.text });
     } else {
-      var csv = LD.csv.build(format, ops, { cardDate: $('expCardDate').checked ? 'achat' : 'debit' });
+      var csv = LD.csv.build(format, ops, { cardDate: $('expCardDate').checked ? 'achat' : 'debit', columns: chosenColumns() });
       files.push({ name: base + (format === 'moncompte' ? '-moncompte' : '-complet') + '.csv', text: csv });
     }
     // Soldes des relevés concernés, pour le rapprochement dans MonCompte
